@@ -29,7 +29,7 @@ Star Citizen gives you a massive amount of live ship, pilot, and server data—b
 ## Status Tag Legend
 
 - `CORE-BASELINE` — Already present in your original Master Blueprint v1 (kept intact for org confirmation).
-- `CANDIDATE` — New gem uncovered in the 35-app ecosystem sweep; **DO NOT BUILD** until promoted by community vote!
+- `CANDIDATE` — New gem uncovered in the 38-entry ecosystem sweep; **DO NOT BUILD** until promoted by community vote!
 - `OPTIONAL-PLUGIN` — Decoupled add-on / integration adapter that never bloats the core install.
 - `DEFERRED` — Valuable idea parked for post-v1.0.
 - `BLOCKED-BY-CIG-TERMS` — Violates SDK §4, §5, non-commercial, or EAC rules; logged strictly to stop future re-proposals.
@@ -118,7 +118,7 @@ Star Citizen gives you a massive amount of live ship, pilot, and server data—b
 
 ---
 
-## Part 2 — NEW Candidate Gems From 35-App Research Sweep (Pre-Vote Catalog)
+## Part 2 — NEW Candidate Gems From 38-Entry Research Sweep (Pre-Vote Catalog)
 
 *Nothing below is committed yet. Every item is clearly described with source inspiration, effort (`S / M / L`), patch-breakage risk, and CIG compliance tag so your org can vote honestly.*
 

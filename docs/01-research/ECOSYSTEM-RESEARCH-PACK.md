@@ -52,7 +52,7 @@ Before locking C5CNet's final feature set—and before asking your org to vote�
 
 ---
 
-## 3. Master Registry of Discovered Apps (35 Real Projects)
+## 3. Master Registry of Discovered Apps (37 External Apps + C5CNet v1 = 38 Entries)
 
 ### A. Tier 1 — Your 6 Original Target Links (Full Deep Dive)
 
@@ -65,7 +65,7 @@ Before locking C5CNet's final feature set—and before asking your org to vote�
 | 5 | **SCTool** (`starcitizentool.com`) | Discord bot + web dashboard + Chrome **Ship Exporter** extension | **Local-only RSI pledge page parser**: strips paints/flair/FPS gear, **resolves CCU'd/upgraded ship names accurately**, tracks manufacturer/insurance/package/pledge value, outputs clean **JSON** with zero background uploads | **`MANUAL-SHARE` (user downloads/imports JSON).** Great low-friction onboarding pattern for Org Fleet Rosters. | High (Chrome Store + RSI forum) |
 | 6 | **Spooner Systems** (`citizenspooner/SpoonerSystems-Beta`) | Windows live cockpit (Xeneon Edge / Monitor 2); Closed/Free | **Typing bridge (`typing.js`)** for safe chat/command entry; interactive MFD tabs + `ship3d.js`; Last-Death pin; auto-switching role HUDs; community Android/tunnel wrappers (`grrminator`) | **Flagged in §5 talks** around `friends.js` / `org.js` social/party tracking. Any org/party features ported to C5CNet must be rewritten as manual-only. | High (GitHub diagram + site; private Discord for latest beta notes) |
 
-### B. Tier 2 — 24 Additional Alpha 5.0 & Companion Ecosystem Tools
+### B. Tier 2 — 27 Additional Alpha 5.0 & Companion Ecosystem Tools
 
 | # | App & Source | Archetype | Unique Gems Not Already in Tier 1 | Compliance Tag | Verification |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -163,7 +163,7 @@ Because AI agents cannot log into private Discord servers or run Windows install
 
 ## 7. Unclaimed Differentiators Not Solved Across the 38-App Wave (Selected for Org Vote)
 
-Cross-checking all 38 tools highlighted 4 practical, low-bloat gaps (all reusing data C5CNet already reads, 100% §4/§5 safe) promoted into `C5CNET-MASTER-DOC-V2.md` & `COMMUNITY-VOTING-SHEET.md` for voting:
+Cross-checking all 38 entries highlighted 5 practical, low-bloat gaps (all reusing data C5CNet already reads, 100% §4/§5 safe) promoted into `C5CNET-MASTER-DOC-V2.md` & `COMMUNITY-VOTING-SHEET.md` for voting:
 1. **`EFB-01` — Telemetry-Driven Auto-Ticking EFB Checklists:** Live read-only Pre-Flight/Cargo/Combat/Emergency checklists (helmet, ramp lock, gear, limiter, fuel, shields/power).
 2. **`BLK-02` — 60-Second Post-Incident Debrief Card:** Static shareable 1-page training/coaching summary (speed, G-load, limiter, shield face hit first, capacitor, Server FPS desync check, doors).
 3. **`NAV-06` — 3-Point OM/Outpost Surface Triangulation:** Guided bearing/distance notes + TTL freshness so multi-day surface POIs survive planetary rotation.

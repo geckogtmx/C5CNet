@@ -17,8 +17,8 @@ This folder holds the **single source of truth** governing C5CNet across org vot
 
 ## Folder Map
 
-- **`01-research/ECOSYSTEM-RESEARCH-PACK.md`** — 6-channel sweep covering 38 Star Citizen companion apps, saturation verification, CIG compliance audit, unverified Discord checks, live `_display` OCR vs. gRPC gap test, and unclaimed differentiators.
-- **`02-master-doc/C5CNET-MASTER-DOC-V2.md`** — Anchored "What" Truth preserving Blueprint v1 + 62 votable feature IDs.
+- **`01-research/ECOSYSTEM-RESEARCH-PACK.md`** — 6-channel sweep covering 37 external Star Citizen companion apps + C5CNet v1 (38 entries), saturation verification, CIG compliance audit, unverified Discord checks, live `_display` OCR vs. gRPC gap test, and 5 unclaimed differentiators.
+- **`02-master-doc/C5CNET-MASTER-DOC-V2.md`** — Anchored "What" Truth preserving Blueprint v1 + 62 votable feature IDs (65 total incl. `SIM-01`, `SOC-03`, `COL-03`).
 - **`02-master-doc/COMMUNITY-VOTING-SHEET.md`** — Ready-to-paste Discord / Notion survey grouped by pilot role.
 - **`03-dev-specs/`** — `ADR-LOG.md`, `NON-GOALS-GRAVEYARD.md`, `SESSION-LEDGER.md`, `ROADMAP-MILESTONES.md`, `MODULE-SPEC-TEMPLATE.md`, and `specs/MOD-01-TELEMETRY-CORE.md`.
 - **`COMMIT-1-CHECKLIST.md`** — Archived reference for initial repo bootstrap (note: edit `.claude/skills/sc-telemetry-compliance/` as the single canonical copy so the Windows junction `.agent/skills/sc-telemetry-compliance/` stays synced).

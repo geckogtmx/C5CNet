@@ -9,7 +9,7 @@
 ## How to Vote (Copy This Block to Discord / Notion)
 
 > **Help slim down C5CNet before we build it!**  
-> Below is the full menu of features we found across **35 Star Citizen companion apps** plus our core blueprint.  
+> Below is the full menu of features we found across **37 external Star Citizen companion apps** plus our core blueprint (38 entries total).  
 > We are **NOT** building all of it—vote honestly so v1.0 stays lean and rock-solid!
 >
 > **Vote Scale:**

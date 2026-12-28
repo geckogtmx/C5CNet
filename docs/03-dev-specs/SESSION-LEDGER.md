@@ -20,7 +20,7 @@
 
 1. *(Operator)* Optional spot-check of 4 unverified items listed in `01-research/ECOSYSTEM-RESEARCH-PACK.md` §6.
 2. *(Operator)* Post `02-master-doc/COMMUNITY-VOTING-SHEET.md` in org Discord / Notion and gather votes.
-3. *(Operator + Agent)* Lock winners in `02-master-doc/C5CNET-MASTER-DOC-V2.md`, move rejected items to `NON-GOALS-GRAVEYARD.md`, and lock `ADR-011` through `ADR-014`.
+3. *(Operator + Agent)* Lock winners in `02-master-doc/C5CNET-MASTER-DOC-V2.md`, move rejected items to `NON-GOALS-GRAVEYARD.md`, and lock `ADR-011` through `ADR-015`.
 4. *(Claude Code CLI / Gemini Antigravity)* Initialize `.NET 8` + `WebView2` repo, pin `cig-oss/starcitizen-sdk` SHA, drop `AGENTS.md`, `CLAUDE.md`, `docs/`, and `skills/sc-telemetry-compliance/`, then execute **`MOD-01-TELEMETRY-CORE.md`**.
 
 ---
@@ -39,7 +39,7 @@
 ### 2026-12-28 — Session 00 (`Planning Phase Complete`)
 - **Agent / Model:** Planning Agent
 - **Completed:**
-  - 6-channel ecosystem discovery sweep (35 real Star Citizen tools, saturation reached)
+  - 6-channel ecosystem discovery sweep (37 external Star Citizen tools + C5CNet v1 = 38 entries, saturation reached)
   - `01-research/ECOSYSTEM-RESEARCH-PACK.md`
   - `02-master-doc/C5CNET-MASTER-DOC-V2.md` & `COMMUNITY-VOTING-SHEET.md`
   - `03-dev-specs/` anti-drift kit (`AGENTS.md`, `CLAUDE.md`, `ADR-LOG.md`, `NON-GOALS-GRAVEYARD.md`, `ROADMAP-MILESTONES.md`, `MODULE-SPEC-TEMPLATE.md`, `MOD-01-TELEMETRY-CORE.md`)

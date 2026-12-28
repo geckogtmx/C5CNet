@@ -25,9 +25,9 @@ An open, modular, free & non-commercial Star Citizen companion platform built fo
 | Location | Purpose |
 | :--- | :--- |
 | [`docs/README.md`](docs/README.md) | Planning, research & anti-drift spec index |
-| [`docs/02-master-doc/C5CNET-MASTER-DOC-V2.md`](docs/02-master-doc/C5CNET-MASTER-DOC-V2.md) | **Anchored "What" Truth** — Core Baseline + 62-item catalog |
+| [`docs/02-master-doc/C5CNET-MASTER-DOC-V2.md`](docs/02-master-doc/C5CNET-MASTER-DOC-V2.md) | **Anchored "What" Truth** — Core Baseline + 62 votable IDs (65 total) |
 | [`docs/02-master-doc/COMMUNITY-VOTING-SHEET.md`](docs/02-master-doc/COMMUNITY-VOTING-SHEET.md) | Ready-to-paste Discord / Notion org survey |
-| [`docs/01-research/ECOSYSTEM-RESEARCH-PACK.md`](docs/01-research/ECOSYSTEM-RESEARCH-PACK.md) | 38-app Star Citizen Alpha 5.0 research sweep & compliance audit |
+| [`docs/01-research/ECOSYSTEM-RESEARCH-PACK.md`](docs/01-research/ECOSYSTEM-RESEARCH-PACK.md) | 38-entry Star Citizen Alpha 5.0 research sweep & compliance audit |
 | [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md) | Always-loaded rules for Gemini Antigravity & Claude Code CLI |
 | [`.claude/skills/sc-telemetry-compliance/`](.claude/skills/sc-telemetry-compliance/SKILL.md) | Portable CIG Telemetry & Compliance Skill *(mirrored to `.agent/skills/`)* |
 | [`docs/03-dev-specs/SESSION-LEDGER.md`](docs/03-dev-specs/SESSION-LEDGER.md) | Active milestone, blockers & cross-session handoff state |

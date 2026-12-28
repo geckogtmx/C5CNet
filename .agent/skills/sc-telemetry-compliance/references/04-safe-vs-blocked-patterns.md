@@ -1,4 +1,4 @@
-# Reference 04 — Safe vs. Redesigned vs. Blocked Patterns (From 35-App Audit)
+# Reference 04 — Safe vs. Redesigned vs. Blocked Patterns (From 38-Entry Audit)
 
 > **Purpose:** Zero-ambiguity decision lookup when porting or designing features inspired by community apps.
 
