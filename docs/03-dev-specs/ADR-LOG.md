@@ -34,6 +34,11 @@
   - **Click safety:** Per-box `Click-Through` (`WS_EX_TRANSPARENT` / hit-test pass-through for read-only info) vs. `Interactive No-Focus` (`WS_EX_NOACTIVATE` for switches/buttons), gated by a global **Edit Layout Lock/Unlock hotkey** so boxes can't be dragged mid-combat.
   - **Cross-monitor move:** Free drag/resize *inside* each monitor + **1-click Send-to-Overlay / Dock-Back** toggle (avoid fragile cross-monitor DPI drag hacks). Requires SC in **Borderless** mode.
   - **Screen Modules ≠ Stream Deck:** Screen boxes render DOM widgets inside `WebView2` hosts; **Stream Deck (`CTRL-03`)** remains an external hardware button/dial client calling C5CNet's static local HTTP endpoints (same underlying action/telemetry services, completely separate presentation layer).
+- `ADR-016` *(PROPOSED)*: **Two-Tier Data-Driven SDK Catalog & Preset Memory Separation:**
+  - **Auto-map everything legal:** Drive generic info/action boxes from pinned `sc-field-catalog/fields.toml` + runtime `ListTriggerableActions` (with ~8–10 bespoke hero gauges for high-signal glanceability).
+  - **Snap-grid scope guard:** Keep the Control Panel editor intentionally simple (snap-grid drag/drop, S/M/L sizes, hide/show, opacity, Dock ↔ Overlay) — no free-form CSS/scripting builder in v1.0.
+  - **Factory vs. User separation:** Read-only *Suggested Presets* (`On-Foot, Flight, Security/Escort, Turret, Mining, Salvage, Hauling, Minimal`) stay isolated from writable *User Preset Memories* (`presets.json`, *"Reset to Suggested"*), so updates never wipe user layouts.
+  - **Auto-Role Switch toggle & throttling:** Optional Monitor 2 `Auto-Role Switch: ON/OFF` (Stream Deck stays static!); ingest gRPC at `20 Hz`, render fast flight/G/shields at `20 Hz`, throttle slow stats (O₂, hunger, wallet) to `2–5 Hz`.
 
 ---
 

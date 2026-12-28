@@ -25,8 +25,8 @@ An open, modular, free & non-commercial Star Citizen companion platform built fo
 | Location | Purpose |
 | :--- | :--- |
 | [`docs/README.md`](docs/README.md) | Planning, research & anti-drift spec index |
-| [`docs/02-master-doc/C5CNET-MASTER-DOC-V2.md`](docs/02-master-doc/C5CNET-MASTER-DOC-V2.md) | **Anchored "What" Truth** — Core Baseline + 62 votable IDs (65 total) |
-| [`docs/02-master-doc/COMMUNITY-VOTING-SHEET.md`](docs/02-master-doc/COMMUNITY-VOTING-SHEET.md) | Ready-to-paste Discord / Notion org survey |
+| [`docs/02-master-doc/C5CNET-MASTER-DOC-V2.md`](docs/02-master-doc/C5CNET-MASTER-DOC-V2.md) | **Anchored "What" Truth** — Two-Tier Model + 65 total feature IDs |
+| [`docs/02-master-doc/COMMUNITY-VOTING-SHEET.md`](docs/02-master-doc/COMMUNITY-VOTING-SHEET.md) | Round 1 Org Survey (24 questions; Round 2 mock feedback after v0.1) |
 | [`docs/01-research/ECOSYSTEM-RESEARCH-PACK.md`](docs/01-research/ECOSYSTEM-RESEARCH-PACK.md) | 38-entry Star Citizen Alpha 5.0 research sweep & compliance audit |
 | [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md) | Always-loaded rules for Gemini Antigravity & Claude Code CLI |
 | [`.claude/skills/sc-telemetry-compliance/`](.claude/skills/sc-telemetry-compliance/SKILL.md) | Portable CIG Telemetry & Compliance Skill *(mirrored to `.agent/skills/`)* |
@@ -37,7 +37,7 @@ An open, modular, free & non-commercial Star Citizen companion platform built fo
 ---
 
 ## Current Roadmap Snapshot
-1. **Now (`v0.0`):** Run org feature vote via `COMMUNITY-VOTING-SHEET.md`, lock `ADR-011` (license) → `ADR-015`, spot-check remaining research items & live `_display` OCR vs. gRPC diff.
+1. **Now (`v0.0`):** Run Round 1 org scope vote via `COMMUNITY-VOTING-SHEET.md` (Round 2 visual feedback after v0.1), lock `ADR-011` (license) → `ADR-016`, spot-check remaining research items & live `_display` OCR vs. gRPC diff.
 2. **Next (`v0.1`):** Initialize `.NET 8 + WebView2` host, pin `cig-oss/starcitizen-sdk` commit SHA, and build [`MOD-01-TELEMETRY-CORE.md`](docs/03-dev-specs/specs/MOD-01-TELEMETRY-CORE.md) tested offline against `sc-telemetry-mock`.
 3. **Full Sequence (`v0.1 → v0.8`):** See [`docs/03-dev-specs/ROADMAP-MILESTONES.md`](docs/03-dev-specs/ROADMAP-MILESTONES.md).
 

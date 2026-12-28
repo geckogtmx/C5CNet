@@ -19,8 +19,8 @@
 ## Next Operator / Agent Actions (In Exact Order)
 
 1. *(Operator)* Optional spot-check of 4 unverified items listed in `01-research/ECOSYSTEM-RESEARCH-PACK.md` §6.
-2. *(Operator)* Post `02-master-doc/COMMUNITY-VOTING-SHEET.md` in org Discord / Notion and gather votes.
-3. *(Operator + Agent)* Lock winners in `02-master-doc/C5CNET-MASTER-DOC-V2.md`, move rejected items to `NON-GOALS-GRAVEYARD.md`, and lock `ADR-011` through `ADR-015`.
+2. *(Operator)* Post `02-master-doc/COMMUNITY-VOTING-SHEET.md` (**Round 1: 24-question scope vote**) in org Discord / Notion *(Round 2 visual feedback runs after v0.1 mocks/screenshots)*.
+3. *(Operator + Agent)* Lock winners in `02-master-doc/C5CNET-MASTER-DOC-V2.md`, move rejected items to `NON-GOALS-GRAVEYARD.md`, and lock `ADR-011` through `ADR-016`.
 4. *(Claude Code CLI / Gemini Antigravity)* Initialize `.NET 8` + `WebView2` repo, pin `cig-oss/starcitizen-sdk` SHA, drop `AGENTS.md`, `CLAUDE.md`, `docs/`, and `skills/sc-telemetry-compliance/`, then execute **`MOD-01-TELEMETRY-CORE.md`**.
 
 ---
