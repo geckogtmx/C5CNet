@@ -1,6 +1,6 @@
 # MOD-01 — Telemetry Core Client, Normalized Frame Model & Mock Mode
 
-> **Authority Level:** Module Dev Spec ("HOW" Truth — Rank #4 — **REFERENCE EXAMPLE**)  
+> **Authority Level:** Module Dev Spec (Operator **"WHAT"** Contract + Agent Test Gate — Rank #4 — **REFERENCE EXAMPLE**)  
 > **Status:** `DRAFT — READY TO LOCK AFTER v1.0 VOTE & ADR-014`  
 > **Milestone:** `v0.1`  
 > **SC Patch / SDK Stamp:** Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` @ `<PIN-SHA-ON-INIT>`  
@@ -24,7 +24,7 @@
 ## 2. Inputs, Outputs & Contracts
 
 ### Inputs
-- **Live / Mock gRPC Stream:** `127.0.0.1:2942` (configurable host limited to loopback/LAN by default — block public IPs unless operator explicitly overrides? Actually **hard-lock to loopback `127.0.0.1` / `localhost` by default**!).
+- **Live / Mock gRPC Stream:** Hard-locked to loopback `127.0.0.1:2942` / `localhost` by default (never accepts public IPs).
 - **Passphrase:** Mandatory auth metadata/token passed on every gRPC call (3-word hyphenated generated or custom ≤128 chars). Never logged in plain text! Never included in *Export Frame Snapshot*!
 - **Schema Source:** Generated C# client stubs directly from the pinned `.proto` files in `cig-oss/starcitizen-sdk/crates/sc-telemetry-proto/proto/` (`api.proto`, `types.proto`) — **zero hand-guessed field names**.
 - **Built-in Demo Simulator (`SIM-01`):** Deterministic synthetic frame generator producing Pilot Flight, Combat/Shield Hit, Quantum Spool, Low Server FPS, Cargo Ramp Unlocked, and On-Foot Vitals scenarios.
@@ -68,14 +68,20 @@
 - [ ] `AC-04`: Unit test verifies `Export Frame Snapshot` output contains **zero** occurrence of the configured test passphrase string.
 - [ ] `AC-05`: Diagnostics ring buffer holds 120 seconds of samples without unbounded memory growth (evicts oldest entries).
 - [ ] `AC-06`: Demo Simulator (`SIM-01`) cycles through all 6 test scenarios cleanly with zero network access.
+- [ ] `AC-07`: Missing/null telemetry fields map to `null` / `N/A` cleanly without crashing or substituting fake `0` values.
+- [ ] `AC-08`: Corrupt local settings JSON is backed up with a `.corrupt` timestamp and falls back to safe defaults without deleting user data.
 
 ---
 
 ## 6. Plain-English Smoke Test (For Solo Human Operator — ≤ 5 Minutes)
 
-1. Start C5CNet **without** Star Citizen open → confirm it shows *"Disconnected"* quietly with no errors or popups, then flip on **Demo Simulator** and watch live gauges move.
-2. Turn on Star Citizen (*Borderless*) + **Game Telemetry** + paste your passphrase → confirm C5CNet switches to *"LIVE"* and shows your real health/speed/ship status.
-3. Click **Export Frame Snapshot** → open the saved `.json` file and verify your passphrase does **not** appear anywhere inside it.
+*No terminal commands, no code reading, no developer jargon.*
+
+1. **Do:** Start C5CNet **without** Star Citizen open, then turn on **Demo Simulator**. **Expect:** It starts quietly showing *"DISCONNECTED"* (no errors or popups), and flipping on Demo Simulator makes the gauges move smoothly.
+2. **Do:** Turn on Star Citizen (*Borderless*) + **Game Telemetry** and paste a **wrong** passphrase first, then your **real** passphrase. **Expect:** Wrong passphrase shows *"AUTH REQUIRED"* (no spammy flickering); real passphrase switches to *"LIVE"* with your real health/speed/ship status.
+3. **Do:** Click **Export Frame Snapshot** and open the saved `.json` file in Notepad. **Expect:** You see readable telemetry data, and your passphrase does **not** appear anywhere inside it.
+
+**Pass rule:** If all 3 match **Expect**, mark `MOD-01` as `VERIFIED`. If any fail, report only the step number and what you saw.
 
 ---
 
