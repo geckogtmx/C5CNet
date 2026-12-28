@@ -27,10 +27,19 @@
 
 ## Open Blockers / Watch Items
 
-- [ ] Community feedback vote not yet collected (required before locking `CANDIDATE` items).
-- [ ] `ADR-011` (License choice: MIT vs. Apache-2.0 vs. GPL-3.0) pending operator call.
-- [ ] `ADR-014` (Windows DPAPI passphrase storage) recommended before writing `MOD-01`.
-- [ ] Verify exact `cig-oss/starcitizen-sdk` commit SHA / tag at repo kickoff.
+- [ ] Community feedback vote not yet collected — **`v0.1` scope frozen:** `CORE-01` (`Game.log`), `CORE-02`, and `ADR-012`/`013`/`015`/`016` stay **out of `v0.1`** until Round 1 locks.
+- [ ] *(Pinned for team discussion)* `ADR-011` (License choice: MIT vs. Apache-2.0 vs. GPL-3.0).
+- [ ] *(Pinned for team discussion)* `ADR-014` (Windows DPAPI passphrase storage) — lock before coding `MOD-01`.
+- [ ] Pin exact `cig-oss/starcitizen-sdk` commit SHA / tag during `v0.1` repo kickoff.
+
+---
+
+## `v0.1` Coding Kickoff Instructions (For First Coding Agent)
+
+Before writing `MOD-01` application code:
+1. Clone/reference `cig-oss/starcitizen-sdk` and record the **exact commit SHA** in this file, `MOD-01-TELEMETRY-CORE.md`, and `MOD-02-HOST-SHELL-WEBUI.md`.
+2. Scaffold `global.json` (pinning `.NET 8`) and `Directory.Build.props` (`<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`) so `MOD-01` `AC-01` and `MOD-02` `AC-01` are enforced automatically.
+3. Confirm `ADR-011` and `ADR-014` status with the operator before locking `MOD-01`.
 
 ---
 
