@@ -1,0 +1,69 @@
+# ============================================================
+# C5CNet — Strict .gitignore (.NET 8 + WebView2 + SC Safety)
+# Prevents accidental commits of passphrases, logs, or game XMLs
+# ============================================================
+
+# --- Star Citizen Local User Data & Secrets (CRITICAL) ---
+snapshots/
+vault/
+backups/
+*.log
+Game.log
+actionmaps.xml
+attributes.xml
+pois.json
+*.pois.json
+layouts.local.json
+settings.json
+config.local.json
+secrets.json
+passphrase*
+*.dpapi
+*.key
+*.pem
+*ed25519_private*
+.env
+.env.*
+!.env.example
+
+# --- Build Artifacts (.NET 8 / C# / WebView2 / Node if used) ---
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+publish/
+artifacts/
+*.user
+*.suo
+*.cache
+*.pdb
+*.nupkg
+*.snupkg
+*.WebView2/
+EBWebView/
+dist/
+node_modules/
+
+# --- Optional Local 3D User Meshes (Copyright Hygiene) ---
+user-meshes/
+custom-meshes/
+*.glb
+*.gltf
+*.obj
+*.fbx
+
+# --- OS & IDE Clutter ---
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# --- Keep Planning & Skill Templates Tracked ---
+!c5cnet-kit/
+!docs/
+!skills/
+!.claude/skills/
+!.agent/skills/

@@ -1,0 +1,68 @@
+# C5CNet — Living Session State Ledger (`SESSION-LEDGER.md`)
+
+> **Authority Level:** Ephemeral Cross-Session Handoff State (Rank #5 — Updated at the END of EVERY agent session)  
+> **Rule:** Keep this file **under ~120 lines**. Move completed milestone details into git history / archived notes so new sessions stay fast and cheap!
+
+---
+
+## Current Snapshot
+
+- **Active Milestone:** `v0.0` — Planning & Community Feedback Gate *(Pre-Code)*
+- **Active Module Spec:** None yet — next after scope lock is `specs/MOD-01-TELEMETRY-CORE.md`
+- **Last Agent / Model:** Planning Session (Gemini) — 2026-12-28
+- **Pinned SC Patch / SDK Stamp:** Star Citizen Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` (pin exact commit SHA when cloning into repo!)
+- **Build Health:** N/A (No C# code created yet)
+- **Compliance Audit Status:** `PASS` (All blocked patterns logged in `NON-GOALS-GRAVEYARD.md`)
+
+---
+
+## Next Operator / Agent Actions (In Exact Order)
+
+1. *(Operator)* Optional spot-check of 4 unverified items listed in `01-research/ECOSYSTEM-RESEARCH-PACK.md` §6.
+2. *(Operator)* Post `02-master-doc/COMMUNITY-VOTING-SHEET.md` in org Discord / Notion and gather votes.
+3. *(Operator + Agent)* Lock winners in `02-master-doc/C5CNET-MASTER-DOC-V2.md`, move rejected items to `NON-GOALS-GRAVEYARD.md`, and lock `ADR-011` through `ADR-014`.
+4. *(Claude Code CLI / Gemini Antigravity)* Initialize `.NET 8` + `WebView2` repo, pin `cig-oss/starcitizen-sdk` SHA, drop `AGENTS.md`, `CLAUDE.md`, `docs/`, and `skills/sc-telemetry-compliance/`, then execute **`MOD-01-TELEMETRY-CORE.md`**.
+
+---
+
+## Open Blockers / Watch Items
+
+- [ ] Community feedback vote not yet collected (required before locking `CANDIDATE` items).
+- [ ] `ADR-011` (License choice: MIT vs. Apache-2.0 vs. GPL-3.0) pending operator call.
+- [ ] `ADR-014` (Windows DPAPI passphrase storage) recommended before writing `MOD-01`.
+- [ ] Verify exact `cig-oss/starcitizen-sdk` commit SHA / tag at repo kickoff.
+
+---
+
+## Session Handoff Log (Newest First — Keep Last 10 Entries)
+
+### 2026-12-28 — Session 00 (`Planning Phase Complete`)
+- **Agent / Model:** Planning Agent
+- **Completed:**
+  - 6-channel ecosystem discovery sweep (35 real Star Citizen tools, saturation reached)
+  - `01-research/ECOSYSTEM-RESEARCH-PACK.md`
+  - `02-master-doc/C5CNET-MASTER-DOC-V2.md` & `COMMUNITY-VOTING-SHEET.md`
+  - `03-dev-specs/` anti-drift kit (`AGENTS.md`, `CLAUDE.md`, `ADR-LOG.md`, `NON-GOALS-GRAVEYARD.md`, `ROADMAP-MILESTONES.md`, `MODULE-SPEC-TEMPLATE.md`, `MOD-01-TELEMETRY-CORE.md`)
+  - `skills/sc-telemetry-compliance/` portable Skill + 4 reference sheets
+- **Tests Run:** N/A (documentation-only phase; zero app code modified)
+- **Plain-English Operator Check:** Open `COMMUNITY-VOTING-SHEET.md` and skim for any org-specific pain points missing before posting to Discord.
+- **Drift Check:** `PASS` — zero unapproved features locked, zero CIG violations.
+
+---
+
+## Session Entry Template (Copy Above Oldest Entries)
+
+```markdown
+### YYYY-MM-DD — Session XX (`MOD-XX Slice Name`)
+- **Agent / Model:** [Claude Code CLI (Sonnet/Opus) | Gemini Antigravity]
+- **Target Feature IDs:** [e.g., FLT-01, CTRL-01]
+- **Files Changed:** [brief module list only]
+- **Automated Verification Run:** [exact command + PASS/FAIL]
+- **CIG Compliance Gate:** `PASS` | `FAIL` (note why)
+- **Plain-English Smoke Test for Operator (3 steps max):**
+  1. ...
+  2. ...
+  3. ...
+- **Exact Next Session Entry Point:** ...
+- **Open Blockers / New ADRs:** ...
+```

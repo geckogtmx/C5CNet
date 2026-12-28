@@ -1,0 +1,51 @@
+# C5CNet
+
+**One screen to see everything. Zero alt-tabs. Zero profile hijacking.**  
+An open, modular, free & non-commercial Star Citizen companion platform built for pilots, crews, and orgs—powered strictly by Star Citizen's official Telemetry API (`127.0.0.1:2942`, passphrase-protected), read-only local files, `/showlocation` coordinates, and passive USB input.
+
+> **Status:** `v0.0 — Planning & Community Feature Voting` *(no C# application code committed yet)*  
+> **SC Baseline:** Star Citizen Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk`  
+> **Operating Mode:** Single Operator — AI-Agent Development (**Claude Code CLI** & **Gemini Antigravity**)
+
+---
+
+## Core Design Goals
+- **Zero-Focus Monitor 2 Cockpit (`WS_EX_NOACTIVATE`):** Click switches, pins, and tabs without losing flight controls in Star Citizen (Borderless mode).
+- **Unified Dock-or-Overlay Boxes (`UX-01`, candidate):** Same component docked on Monitor 2 or floating over Monitor 1—max 1 overlay host per monitor, click-through vs. no-focus interactive, and kept strictly separate from **Stream Deck**.
+- **Static Stream Deck Control:** Local HTTP endpoints with static profiles that never auto-switch behind your back.
+- **Universal LAN Tablet / iPad UI:** Same web interface accessible over Wi-Fi via QR pairing.
+- **HOTAS / HOSAS Intelligence:** Press-to-identify lookup, mode-filtered cheat sheets, Flight-Inhibit cross-check, drift monitor, and `actionmaps.xml` patch vault.
+- **Optional Local / BYOK Voice (`dIKta.me`):** Zero forced subscriptions.
+- **Strictly CIG Compliant:** 100% EAC-safe, free/non-commercial, §4 direct player control per action, and §5 local-only (manual/opt-in social sharing only—zero live multi-player telemetry pooling).
+
+---
+
+## Repository Navigation
+
+| Location | Purpose |
+| :--- | :--- |
+| [`docs/README.md`](docs/README.md) | Planning, research & anti-drift spec index |
+| [`docs/02-master-doc/C5CNET-MASTER-DOC-V2.md`](docs/02-master-doc/C5CNET-MASTER-DOC-V2.md) | **Anchored "What" Truth** — Core Baseline + 62-item catalog |
+| [`docs/02-master-doc/COMMUNITY-VOTING-SHEET.md`](docs/02-master-doc/COMMUNITY-VOTING-SHEET.md) | Ready-to-paste Discord / Notion org survey |
+| [`docs/01-research/ECOSYSTEM-RESEARCH-PACK.md`](docs/01-research/ECOSYSTEM-RESEARCH-PACK.md) | 38-app Star Citizen Alpha 5.0 research sweep & compliance audit |
+| [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md) | Always-loaded rules for Gemini Antigravity & Claude Code CLI |
+| [`.claude/skills/sc-telemetry-compliance/`](.claude/skills/sc-telemetry-compliance/SKILL.md) | Portable CIG Telemetry & Compliance Skill *(mirrored to `.agent/skills/`)* |
+| [`docs/03-dev-specs/SESSION-LEDGER.md`](docs/03-dev-specs/SESSION-LEDGER.md) | Active milestone, blockers & cross-session handoff state |
+| [`docs/03-dev-specs/ADR-LOG.md`](docs/03-dev-specs/ADR-LOG.md) | Locked & proposed Architectural Decision Records |
+| [`docs/03-dev-specs/NON-GOALS-GRAVEYARD.md`](docs/03-dev-specs/NON-GOALS-GRAVEYARD.md) | Rejected & CIG-blocked patterns (do not rebuild) |
+
+---
+
+## Current Roadmap Snapshot
+1. **Now (`v0.0`):** Run org feature vote via `COMMUNITY-VOTING-SHEET.md`, lock `ADR-011` (license) → `ADR-015`, spot-check remaining research items & live `_display` OCR vs. gRPC diff.
+2. **Next (`v0.1`):** Initialize `.NET 8 + WebView2` host, pin `cig-oss/starcitizen-sdk` commit SHA, and build [`MOD-01-TELEMETRY-CORE.md`](docs/03-dev-specs/specs/MOD-01-TELEMETRY-CORE.md) tested offline against `sc-telemetry-mock`.
+3. **Full Sequence (`v0.1 → v0.8`):** See [`docs/03-dev-specs/ROADMAP-MILESTONES.md`](docs/03-dev-specs/ROADMAP-MILESTONES.md).
+
+---
+
+## Unofficial Disclaimer & Compliance Notice
+*C5CNet is an unofficial, independent, free, non-commercial Star Citizen companion project. Not affiliated with or endorsed by Cloud Imperium Games or Roberts Space Industries.*
+
+- Zero paywalls, ads, subscriptions, or sponsorships.
+- Zero game memory reading, DLL injection, DirectX hooking, or bundled copyrighted game assets.
+- *Repository license pending decision in `ADR-011` (currently Private).*
