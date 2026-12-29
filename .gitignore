@@ -4,6 +4,7 @@
 # ============================================================
 
 # --- Star Citizen Local User Data & Secrets (CRITICAL) ---
+data/
 snapshots/
 vault/
 backups/

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.29.3" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.67.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.69.0" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="..\..\third_party\starcitizen-sdk\proto\sc\game\telemetry\v1\types.proto"
+              ProtoRoot="..\..\third_party\starcitizen-sdk\proto"
+              GrpcServices="None" />
+    <Protobuf Include="..\..\third_party\starcitizen-sdk\proto\sc\game\telemetry\v1\api.proto"
+              ProtoRoot="..\..\third_party\starcitizen-sdk\proto"
+              GrpcServices="Both" />
+  </ItemGroup>
+</Project>

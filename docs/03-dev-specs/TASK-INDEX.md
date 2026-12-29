@@ -22,9 +22,9 @@
 
 | ID | Status | Task (1 Short Session Each) | Depends On | Key Exit Gate |
 | :--- | :---: | :--- | :--- | :--- |
-| `T-01.1` | `[ ]` | Check toolchain, create MIT `LICENSE`, scaffold `.NET 8` solution (`global.json`, `Directory.Build.props`, test project) | — | `dotnet build` & `dotnet test` green |
-| `T-01.2` | `[ ]` | Pin `cig-oss/starcitizen-sdk` commit SHA & vendor/reference `.proto` files + `fields.toml` | `T-01.1` | Exact SHA stamped in `SESSION-LEDGER.md` & specs |
-| `T-01.3` | `[ ]` | Generate C# gRPC client stubs from pinned `.proto` files + verify schema compiles cleanly | `T-01.2` | Zero hand-guessed fields; clean build |
+| `T-01.1` | `[x]` | Check toolchain, create MIT `LICENSE`, scaffold `.NET 8` solution (`global.json`, `Directory.Build.props`, test project) | — | `dotnet build` & `dotnet test` green |
+| `T-01.2` | `[x]` | Pin `cig-oss/starcitizen-sdk` commit SHA & vendor/reference `.proto` files + `fields.toml` | `T-01.1` | Exact SHA stamped in `SESSION-LEDGER.md` & specs |
+| `T-01.3` | `[x]` | Generate C# gRPC client stubs from pinned `.proto` files + verify schema compiles cleanly | `T-01.2` | Zero hand-guessed fields; clean build |
 | `T-01.4` | `[ ]` | Build `TelemetryFrame` normalized DTO + null-safe mapper (no fake `0` fallbacks) | `T-01.3` | Unit tests for populated + null/partial frames |
 | `T-01.5` | `[ ]` | Build local JSON `SettingsStore` (`.corrupt` backup) + Windows DPAPI `PassphraseStore` (`ADR-014`) | `T-01.1` | Round-trip + corrupt-file backup unit tests |
 | `T-01.6` | `[ ]` | Build 120s `DiagnosticsBuffer` (`DIAG-01`) + redacted `SnapshotExporter` | `T-01.4`, `T-01.5` | Eviction + zero-passphrase-leak unit tests |

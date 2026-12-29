@@ -9,10 +9,10 @@
 
 - **Active Milestone:** `v0.1` — Core Bridge, Zero-Focus Shell & Flight/On-Foot MVP *(Granular Tasks Ready)*
 - **Active Module Spec:** `specs/MOD-01-TELEMETRY-CORE.md` → `specs/MOD-02-HOST-SHELL-WEBUI.md`
-- **Next Task ID:** `T-01.1` *(see `TASK-INDEX.md` & `tasks/v0.1-TASKS.md`)*
+- **Next Task ID:** `T-01.4` *(see `TASK-INDEX.md` & `tasks/v0.1-TASKS.md`)*
 - **Last Agent / Model:** Gemini Antigravity — 2026-12-29
-- **Pinned SC Patch / SDK Stamp:** Star Citizen Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` (pin exact commit SHA when cloning into repo!)
-- **Build Health:** N/A (No C# code created yet)
+- **Pinned SC Patch / SDK Stamp:** Star Citizen Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` @ `00ce583d9a1788de2fa23da08b6840db21c7c2a0` (`sc-5.0.5`)
+- **Build Health:** `PASS` (`dotnet build C5CNet.sln` 0 warnings/errors; 1/1 smoke test passing)
 - **Compliance Audit Status:** `PASS` (All blocked patterns logged in `NON-GOALS-GRAVEYARD.md`)
 
 ---
@@ -33,7 +33,7 @@
 - [x] `DRP-SIM-01` (Built-in Demo Simulator dropped from shipped app; `sc-telemetry-mock` kept strictly in test project — 2026-12-29).
 - [x] `ADR-014` (Windows DPAPI `CurrentUser` passphrase storage — `ACCEPTED` 2026-12-29).
 - [x] `v0.1` clickable MVP confirmed: Option B pulls minimal §4 `ListTriggerableActions` / `TriggerGameAction` slice into `v0.1` for **Flight** and **On Foot** tabs (desktop Monitor 2 only; LAN stays read-only).
-- [ ] Pin exact `cig-oss/starcitizen-sdk` commit SHA / tag during `v0.1` repo kickoff.
+- [x] Pin exact `cig-oss/starcitizen-sdk` commit SHA / tag during `v0.1` repo kickoff (`00ce583d9a1788de2fa23da08b6840db21c7c2a0`).
 
 ---
 
@@ -47,6 +47,16 @@ Before writing `MOD-01` application code:
 ---
 
 ## Session Handoff Log (Newest First — Keep Last 10 Entries)
+
+### 2026-12-29 — Session 03 (`T-01.1..T-01.3: .NET 8 Scaffold, SDK Pin & Proto Codegen`)
+- **Agent / Model:** Gemini Antigravity
+- **Target Feature IDs:** `T-01.1`, `T-01.2`, `T-01.3` (`MOD-01` foundation)
+- **Files Changed:** `LICENSE`, `global.json`, `Directory.Build.props`, `C5CNet.sln`, `.gitignore`, `src/C5CNet.Core/`, `src/C5CNet.Host/`, `tests/C5CNet.Core.Tests/`, `third_party/starcitizen-sdk/`, `MOD-01-TELEMETRY-CORE.md`, `MOD-02-HOST-SHELL-WEBUI.md`, `TASK-INDEX.md`, `tasks/v0.1-TASKS.md`, `SESSION-LEDGER.md`
+- **Automated Verification Run:** `dotnet build C5CNet.sln && dotnet test C5CNet.sln --no-build` → `PASS` (0 warnings, 0 errors, 1/1 test passed)
+- **CIG Compliance Gate:** `PASS` (MIT `LICENSE`, upstream `third_party/starcitizen-sdk/LICENSE` & `NOTICE` preserved, exact SHA `00ce583d9a1788de2fa23da08b6840db21c7c2a0` pinned, zero guessed `.proto` fields)
+- **Plain-English Smoke Test for Operator:** N/A for foundation slice (`T-01.14` is the live SC gate).
+- **Exact Next Session Entry Point:** Execute `T-01.4` (Normalized `TelemetryFrame` DTO & null-safe mapper).
+- **Open Blockers / New ADRs:** None.
 
 ### 2026-12-29 — Session 02 (`ADR-011 MIT & DRP-SIM-01 Cleanup`)
 - **Agent / Model:** Gemini Antigravity
