@@ -9,7 +9,7 @@
 
 - **Active Milestone:** `v0.1` — Core Bridge, Zero-Focus Shell & Flight/On-Foot MVP *(Granular Tasks Ready)*
 - **Active Module Spec:** `specs/MOD-01-TELEMETRY-CORE.md` → `specs/MOD-02-HOST-SHELL-WEBUI.md`
-- **Next Task ID:** `T-01.4` *(see `TASK-INDEX.md` & `tasks/v0.1-TASKS.md`)*
+- **Next Task ID:** `T-01.5` *(see `TASK-INDEX.md` & `tasks/v0.1-TASKS.md`)*
 - **Last Agent / Model:** Gemini Antigravity — 2026-12-29
 - **Pinned SC Patch / SDK Stamp:** Star Citizen Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` @ `00ce583d9a1788de2fa23da08b6840db21c7c2a0` (`sc-5.0.5`)
 - **Build Health:** `PASS` (`dotnet build C5CNet.sln` 0 warnings/errors; 1/1 smoke test passing)
@@ -55,7 +55,7 @@ Before writing `MOD-01` application code:
 - **Automated Verification Run:** `dotnet build C5CNet.sln && dotnet test C5CNet.sln --no-build` → `PASS` (0 warnings, 0 errors, 1/1 test passed)
 - **CIG Compliance Gate:** `PASS` (MIT `LICENSE`, upstream `third_party/starcitizen-sdk/LICENSE` & `NOTICE` preserved, exact SHA `00ce583d9a1788de2fa23da08b6840db21c7c2a0` pinned, zero guessed `.proto` fields)
 - **Plain-English Smoke Test for Operator:** N/A for foundation slice (`T-01.14` is the live SC gate).
-- **Exact Next Session Entry Point:** Execute `T-01.4` (Normalized `TelemetryFrame` DTO & null-safe mapper).
+- **Exact Next Session Entry Point:** Execute `T-01.5` (Local JSON `SettingsStore` & Windows DPAPI `PassphraseStore`). *(Completed `T-01.4`: `TelemetryFrame.cs`, `TelemetryFrameMapper.cs`, `TelemetryFrameMapperTests.cs` — 3/3 mapper tests pass.)*
 - **Open Blockers / New ADRs:** None.
 
 ### 2026-12-29 — Session 02 (`ADR-011 MIT & DRP-SIM-01 Cleanup`)
