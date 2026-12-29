@@ -18,16 +18,16 @@
 | `ADR-007` | **Manual-Only Social & Pluggable `SocialProvider` (CIG §5)** | `ACCEPTED` | Discord Day 1 + Open Org Collab (`feed.json` Ed25519 + `sc-collab/alert/v1` TTL envelopes). Live 20 Hz telemetry is **never** pooled across players. |
 | `ADR-008` | **Optional Voice Engine Reuse (`dIKta.me`, Local or BYOK)** | `ACCEPTED` | Leverage existing `dIKta.me` voice engine (offline local models or player BYOK API keys). Zero forced subscriptions. |
 | `ADR-009` | **Free, Non-Commercial, Unofficial Licensing Posture** | `ACCEPTED` | Per Star Citizen Developer Terms & Licence: C5CNet stays strictly free/non-commercial with prominent unofficial/independent disclaimer. |
-| `ADR-010` | **Single-Operator AI-Only Dev Governance (`sc-telemetry-mock` + Dual-Agent Docs)** | `ACCEPTED` | Every module spec must be testable offline via CIG's `sc-telemetry-mock` / Demo Simulator (`SIM-01`) and hand off cleanly between **Claude Code CLI** and **Gemini Antigravity** via `SESSION-LEDGER.md`. |
+| `ADR-010` | **Single-Operator AI-Only Dev Governance (`sc-telemetry-mock` + Dual-Agent Docs)** | `ACCEPTED` | Every module spec must be testable offline via CIG's `sc-telemetry-mock` strictly inside the test project (zero demo simulator in the shipped app) and hand off cleanly between **Claude Code CLI** and **Gemini Antigravity** via `SESSION-LEDGER.md`. |
+| `ADR-011` | **License Choice: MIT** | `ACCEPTED` | Source code released publicly under the **MIT License** (binaries optional); remains compatible with `cig-oss/starcitizen-sdk` Developer Terms. **Do not copy code** from GPL-3.0 `VerseKit` or AGPL-3.0 `NiteForge`. |
+| `ADR-014` | **Passphrase Storage on Windows: DPAPI** | `ACCEPTED` | Store the Star Citizen telemetry passphrase encrypted at rest using Windows DPAPI (`CurrentUser` scope). Never stored in plain text, never logged, and never included in snapshots or LAN views. |
 
 ---
 
 ## Pending ADRs (Decide After Community Vote — Do Not Assume Yet)
 
-- `ADR-011` *(PROPOSED)*: **License Choice** (`MIT` vs. `Apache-2.0` vs. `GPL-3.0` — note: must remain compatible with `cig-oss/starcitizen-sdk` Developer Terms; **do not copy code** from GPL-3.0 `VerseKit` or AGPL-3.0 `NiteForge`!).
 - `ADR-012` *(PROPOSED)*: **Add `Game.log` Hybrid Reader (`CORE-01`)** into the Core Host alongside gRPC? *(Decide after vote.)*
 - `ADR-013` *(PROPOSED)*: **Expose `ScMon`-Style Local `REST/SSE/WS` API (`BRG-01`)** from Day 1 or as optional plugin? *(Decide after vote.)*
-- `ADR-014` *(PROPOSED)*: **Passphrase Storage Method on Windows** (Windows DPAPI encrypted user-scope file vs. local config file — recommend DPAPI so passphrase never leaks in shared debug snapshots!).
 - `ADR-015` *(PROPOSED — If `UX-01` Voted In)*: **Unified Dock-or-Overlay Widget Architecture (Single Overlay Host Per Monitor):**
   - **One widget contract** renders both *Info* and *Action* boxes docked (Monitor 2) or floating (Monitor 1) — zero duplicate UI sets.
   - **Process cap:** Never spawn 1 `WebView2` OS window per floating box. Use **at most 1 transparent full-screen overlay host window per monitor** (max 2 `WebView2` instances across Monitor 1 + Monitor 2).

@@ -1,20 +1,21 @@
 # MOD-01 — Telemetry Core Client, Normalized Frame Model & Mock Mode
 
 > **Authority Level:** Module Dev Spec (Operator **"WHAT"** Contract + Agent Test Gate — Rank #4 — **REFERENCE EXAMPLE**)  
-> **Status:** `DRAFT — READY TO LOCK AFTER v1.0 VOTE & ADR-014`  
+> **Status:** `READY — ADR-011 (MIT) & ADR-014 (DPAPI) ACCEPTED; PIN SDK SHA ON INIT`  
 > **Milestone:** `v0.1`  
 > **SC Patch / SDK Stamp:** Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` @ `<PIN-SHA-ON-INIT>`  
-> **Master Doc Feature IDs Covered:** `FLT-01`, `FLT-02`, `FLT-03`, `FLT-04`, `DIAG-01`, `SIM-01` *(+ `CORE-01`/`CORE-02` **only if** promoted by community vote!)*  
-> **Referenced ADRs:** `ADR-001`, `ADR-004`, `ADR-009`, `ADR-010` *(+ pending `ADR-014` DPAPI passphrase)*  
+> **Master Doc Feature IDs Covered:** `FLT-01`, `FLT-02`, `FLT-03`, `FLT-04`, `DIAG-01`, `CTRL-02` *(§4 minimal slice: `ListTriggerableActions` + single-click `TriggerGameAction`)*  
+> **Referenced ADRs:** `ADR-001`, `ADR-004`, `ADR-009`, `ADR-010`, `ADR-011`, `ADR-014`  
 > **CIG Skill Loaded?** `YES — sc-telemetry-compliance` (`LOCAL-ONLY`)
 
 ---
 
 ## 1. Purpose & Non-Goals
 
-- **Goal:** Provide a rock-solid `.NET 8` gRPC client that connects to Star Citizen's local telemetry service (`127.0.0.1:2942`, passphrase-authenticated) *or* CIG's `sc-telemetry-mock` / built-in Demo Simulator (`SIM-01`), normalizes raw frames into a versioned internal `TelemetryFrame` DTO at 20–30 Hz, keeps a rolling 2-minute diagnostics ring buffer (`DIAG-01`), and supports one-click **Export Frame Snapshot** for bug reports.
+- **Goal:** Provide a rock-solid `.NET 8` gRPC client that connects to Star Citizen's local telemetry service (`127.0.0.1:2942`, DPAPI-encrypted passphrase), normalizes raw frames into a versioned internal `TelemetryFrame` DTO at 20–30 Hz, keeps a rolling 2-minute diagnostics ring buffer (`DIAG-01`), supports one-click **Export Frame Snapshot** for bug reports, and exposes a minimal §4-compliant `ListTriggerableActions` / `TriggerGameAction` client so the `v0.1` **Flight** and **On Foot** tabs have real clickable controls immediately.
 - **Explicit Non-Goals (Anti-Drift — Do NOT Build in MOD-01):**
-  - Do **NOT** implement `TriggerGameAction` or write endpoints (`MOD-03`).
+  - Do **NOT** build a Demo Simulator or ship fake/synthetic telemetry data inside the app (`DRP-SIM-01`). Offline mocks stay strictly inside the automated test project.
+  - Do **NOT** hardcode static `TriggerGameAction` strings or run unattended/automated action loops (`BLK-§4-01`). Always query `ListTriggerableActions` dynamically and require one explicit player click per call.
   - Do **NOT** build any UI layout editor, Stream Deck HTTP endpoints, or 3D map (`MOD-02` / `MOD-04` / `MOD-07`).
   - Do **NOT** add `Game.log` reading unless `CORE-01` is voted in and `ADR-012` is `ACCEPTED`.
   - Do **NOT** send, upload, or relay telemetry frames to any external server (`BLK-§5-01`).
@@ -27,7 +28,6 @@
 - **Live / Mock gRPC Stream:** Hard-locked to loopback `127.0.0.1:2942` / `localhost` by default (never accepts public IPs).
 - **Passphrase:** Mandatory auth metadata/token passed on every gRPC call (3-word hyphenated generated or custom ≤128 chars). Never logged in plain text! Never included in *Export Frame Snapshot*!
 - **Schema Source:** Generated C# client stubs directly from the pinned `.proto` files in `cig-oss/starcitizen-sdk/crates/sc-telemetry-proto/proto/` (`api.proto`, `types.proto`) — **zero hand-guessed field names**.
-- **Built-in Demo Simulator (`SIM-01`):** Deterministic synthetic frame generator producing Pilot Flight, Combat/Shield Hit, Quantum Spool, Low Server FPS, Cargo Ramp Unlocked, and On-Foot Vitals scenarios.
 
 ### Outputs
 - **Internal Event Stream:** Normalized `TelemetryFrame` published via thread-safe channel / observable at 20 Hz (no UI blocking, bounded drop-oldest backpressure so slow WebViews never lag the host).
@@ -45,7 +45,7 @@
 
 ## 3. UI / UX Surface (Minimal Core Diagnostic Bindings Only)
 
-- Expose connection badge state (`LIVE`, `MOCK`, `DISCONNECTED`, `AUTH REQUIRED`), passphrase input field (masked), Demo Mode toggle, and **Export Frame Snapshot** button.
+- Expose connection badge state (`LIVE`, `DISCONNECTED`, `AUTH REQUIRED`; `MOCK` only when explicitly connected to `sc-telemetry-mock` in testing), passphrase input field (masked), and **Export Frame Snapshot** button.
 - Show mandatory unofficial disclaimer footer (`ADR-009`).
 
 ---
@@ -53,7 +53,7 @@
 ## 4. CIG Compliance Gate (Mandatory Before Coding)
 
 - [x] **§5 Data Locality:** Loopback `127.0.0.1:2942` only; zero internet upload.
-- [x] **§4 Direct Control:** Read-only stream (`TriggerGameAction` not invoked in `MOD-01`).
+- [x] **§4 Direct Control:** Every `TriggerGameAction` call traces 1:1 to a single explicit player input using IDs discovered dynamically via `ListTriggerableActions`; zero loops or unattended triggers.
 - [x] **Free / Non-Commercial:** No ads, paywalls, telemetry analytics, or accounts.
 - [x] **EAC Safety:** Pure official gRPC client; zero memory reads, hooks, or file writes.
 - [x] **Passphrase Hygiene:** Passphrase redacted from logs and exported frame dumps.
@@ -67,9 +67,8 @@
 - [ ] `AC-03`: Unit test simulates `UNAUTHENTICATED` response → transitions to `AuthFailed` and stops hammering retries.
 - [ ] `AC-04`: Unit test verifies `Export Frame Snapshot` output contains **zero** occurrence of the configured test passphrase string.
 - [ ] `AC-05`: Diagnostics ring buffer holds 120 seconds of samples without unbounded memory growth (evicts oldest entries).
-- [ ] `AC-06`: Demo Simulator (`SIM-01`) cycles through all 6 test scenarios cleanly with zero network access.
-- [ ] `AC-07`: Missing/null telemetry fields map to `null` / `N/A` cleanly without crashing or substituting fake `0` values.
-- [ ] `AC-08`: Corrupt local settings JSON is backed up with a `.corrupt` timestamp and falls back to safe defaults without deleting user data.
+- [ ] `AC-06`: Missing/null telemetry fields map to `null` / `N/A` cleanly without crashing or substituting fake `0` values.
+- [ ] `AC-07`: Corrupt local settings JSON is backed up with a `.corrupt` timestamp and falls back to safe defaults without deleting user data.
 
 ---
 
@@ -77,7 +76,7 @@
 
 *No terminal commands, no code reading, no developer jargon.*
 
-1. **Do:** Start C5CNet **without** Star Citizen open, then turn on **Demo Simulator**. **Expect:** It starts quietly showing *"DISCONNECTED"* (no errors or popups), and flipping on Demo Simulator makes the gauges move smoothly.
+1. **Do:** Start C5CNet **without** Star Citizen open. **Expect:** It starts quietly showing *"DISCONNECTED"* with honest `N/A` / `PLACEHOLDER` slots (no errors, popups, or fake moving gauges).
 2. **Do:** Turn on Star Citizen (*Borderless*) + **Game Telemetry** and paste a **wrong** passphrase first, then your **real** passphrase. **Expect:** Wrong passphrase shows *"AUTH REQUIRED"* (no spammy flickering); real passphrase switches to *"LIVE"* with your real health/speed/ship status.
 3. **Do:** Click **Export Frame Snapshot** and open the saved `.json` file in Notepad. **Expect:** You see readable telemetry data, and your passphrase does **not** appear anywhere inside it.
 
@@ -87,5 +86,5 @@
 
 ## 7. Session Boundaries
 
-- **May Create / Modify:** Telemetry host module, `.proto` codegen integration, `TelemetryFrame` DTO, Diagnostics buffer, Demo Simulator, Snapshot Exporter, and unit tests.
+- **May Create / Modify:** Telemetry host module, `.proto` codegen integration, `TelemetryFrame` DTO, Diagnostics buffer, Snapshot Exporter, and unit tests (with `sc-telemetry-mock` strictly in the test project).
 - **MUST NOT Touch:** `ADR-LOG.md`, `C5CNET-MASTER-DOC-V2.md`, `NON-GOALS-GRAVEYARD.md`, UI layout editor, Stream Deck, Satnav, or Social modules.

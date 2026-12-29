@@ -18,8 +18,9 @@
 
 ---
 
-## B. Dropped by Community Vote (Populate After Survey Closes)
+## B. Dropped by Community Vote / Operator Direction
 
 | Master Doc ID | Feature Name | Vote Tally (`🔥/👍/⏸️/🗑️`) | Date Dropped | Rationale |
 | :--- | :--- | :--- | :--- | :--- |
+| `DRP-SIM-01` | Built-in Demo Simulator Mode in shipped app (fake gauges/data toggle) | Operator decision | 2026-12-29 | Unnecessary maintenance code that masks real `DISCONNECTED` / `N/A` states; keep `sc-telemetry-mock` strictly in the automated test project. *(HOTAS Input Visualizer in `SIM-01` stays.)* |
 | *(Example)* `BRG-03` | *Physical MFD Bezel Plugin* | *Pending vote* | *TBD* | *Populate after `COMMUNITY-VOTING-SHEET.md` closes* |

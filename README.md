@@ -31,6 +31,7 @@ An open, modular, free & non-commercial Star Citizen companion platform built fo
 | [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md) | Always-loaded rules for Gemini Antigravity & Claude Code CLI |
 | [`.claude/skills/sc-telemetry-compliance/`](.claude/skills/sc-telemetry-compliance/SKILL.md) | Portable CIG Telemetry & Compliance Skill *(mirrored to `.agent/skills/`)* |
 | [`docs/03-dev-specs/SESSION-LEDGER.md`](docs/03-dev-specs/SESSION-LEDGER.md) | Active milestone, blockers & cross-session handoff state |
+| [`docs/03-dev-specs/TASK-INDEX.md`](docs/03-dev-specs/TASK-INDEX.md) | Whole-project task map (`v0.1 → v0.8`) & granular `v0.1` session cards |
 | [`docs/03-dev-specs/ADR-LOG.md`](docs/03-dev-specs/ADR-LOG.md) | Locked & proposed Architectural Decision Records |
 | [`docs/03-dev-specs/NON-GOALS-GRAVEYARD.md`](docs/03-dev-specs/NON-GOALS-GRAVEYARD.md) | Rejected & CIG-blocked patterns (do not rebuild) |
 
@@ -48,5 +49,5 @@ An open, modular, free & non-commercial Star Citizen companion platform built fo
 
 - Zero paywalls, ads, subscriptions, or sponsorships.
 - Zero game memory reading, DLL injection, DirectX hooking, or bundled copyrighted game assets.
-- **Security Posture (Org-Safe, Non-Commercial):** Local-first with zero hidden analytics or auto-uploads; passphrases stay encrypted on disk (DPAPI pending `ADR-014`) and are redacted from logs, snapshots, and LAN views; LAN access stays read-only until paired; imported feeds/JSON are validated (Ed25519 where specified); releases ship with pinned dependencies and SHA-256 checksums.
-- *Repository license pending decision in `ADR-011` (currently Private).*
+- **Security Posture (Org-Safe, Non-Commercial):** Local-first with zero hidden analytics or auto-uploads; passphrases stay encrypted on disk (Windows DPAPI — `ADR-014` `ACCEPTED`) and are redacted from logs, snapshots, and LAN views; LAN access stays read-only until paired; imported feeds/JSON are validated (Ed25519 where specified); releases ship with pinned dependencies and SHA-256 checksums.
+- **License:** **MIT License** (source-first open release; prebuilt binaries optional — `ADR-011` `ACCEPTED`).

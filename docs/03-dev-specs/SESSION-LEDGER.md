@@ -7,9 +7,10 @@
 
 ## Current Snapshot
 
-- **Active Milestone:** `v0.0` — Planning & Community Feedback Gate *(Pre-Code)*
-- **Active Module Spec:** None yet — next after scope lock is `specs/MOD-01-TELEMETRY-CORE.md`
-- **Last Agent / Model:** Planning Session (Gemini) — 2026-12-28
+- **Active Milestone:** `v0.1` — Core Bridge, Zero-Focus Shell & Flight/On-Foot MVP *(Granular Tasks Ready)*
+- **Active Module Spec:** `specs/MOD-01-TELEMETRY-CORE.md` → `specs/MOD-02-HOST-SHELL-WEBUI.md`
+- **Next Task ID:** `T-01.1` *(see `TASK-INDEX.md` & `tasks/v0.1-TASKS.md`)*
+- **Last Agent / Model:** Gemini Antigravity — 2026-12-29
 - **Pinned SC Patch / SDK Stamp:** Star Citizen Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` (pin exact commit SHA when cloning into repo!)
 - **Build Health:** N/A (No C# code created yet)
 - **Compliance Audit Status:** `PASS` (All blocked patterns logged in `NON-GOALS-GRAVEYARD.md`)
@@ -28,8 +29,10 @@
 ## Open Blockers / Watch Items
 
 - [ ] Community feedback vote not yet collected — **`v0.1` scope frozen:** `CORE-01` (`Game.log`), `CORE-02`, and `ADR-012`/`013`/`015`/`016` stay **out of `v0.1`** until Round 1 locks.
-- [ ] *(Pinned for team discussion)* `ADR-011` (License choice: MIT vs. Apache-2.0 vs. GPL-3.0).
-- [ ] *(Pinned for team discussion)* `ADR-014` (Windows DPAPI passphrase storage) — lock before coding `MOD-01`.
+- [x] `ADR-011` (License choice: **MIT** — `ACCEPTED` 2026-12-29).
+- [x] `DRP-SIM-01` (Built-in Demo Simulator dropped from shipped app; `sc-telemetry-mock` kept strictly in test project — 2026-12-29).
+- [x] `ADR-014` (Windows DPAPI `CurrentUser` passphrase storage — `ACCEPTED` 2026-12-29).
+- [x] `v0.1` clickable MVP confirmed: Option B pulls minimal §4 `ListTriggerableActions` / `TriggerGameAction` slice into `v0.1` for **Flight** and **On Foot** tabs (desktop Monitor 2 only; LAN stays read-only).
 - [ ] Pin exact `cig-oss/starcitizen-sdk` commit SHA / tag during `v0.1` repo kickoff.
 
 ---
@@ -39,11 +42,20 @@
 Before writing `MOD-01` application code:
 1. Clone/reference `cig-oss/starcitizen-sdk` and record the **exact commit SHA** in this file, `MOD-01-TELEMETRY-CORE.md`, and `MOD-02-HOST-SHELL-WEBUI.md`.
 2. Scaffold `global.json` (pinning `.NET 8`) and `Directory.Build.props` (`<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`) so `MOD-01` `AC-01` and `MOD-02` `AC-01` are enforced automatically.
-3. Confirm `ADR-011` and `ADR-014` status with the operator before locking `MOD-01`.
+3. `ADR-011` (MIT) and `ADR-014` (DPAPI) are `ACCEPTED`; proceed straight to pinning `cig-oss/starcitizen-sdk` and building `MOD-01`.
 
 ---
 
 ## Session Handoff Log (Newest First — Keep Last 10 Entries)
+
+### 2026-12-29 — Session 02 (`ADR-011 MIT & DRP-SIM-01 Cleanup`)
+- **Agent / Model:** Gemini Antigravity
+- **Target Feature IDs:** Docs cleanup (`ADR-011`, `DRP-SIM-01`, `MOD-01`, `MOD-02`)
+- **Files Changed:** `README.md`, `AGENTS.md`, `ADR-LOG.md`, `NON-GOALS-GRAVEYARD.md`, `ROADMAP-MILESTONES.md`, `C5CNET-MASTER-DOC-V2.md`, `COMMUNITY-VOTING-SHEET.md`, `MOD-01-TELEMETRY-CORE.md`, `MOD-02-HOST-SHELL-WEBUI.md`, `SESSION-LEDGER.md`
+- **Automated Verification Run:** N/A (documentation-only session)
+- **CIG Compliance Gate:** `PASS`
+- **Summary:** Locked `ADR-011` as MIT License and `ADR-014` as Windows DPAPI; removed built-in Demo Simulator (`DRP-SIM-01`) from app specs and Master Doc while keeping `sc-telemetry-mock` in the test project and HOTAS visualizer in `SIM-01`; pulled minimal §4 `ListTriggerableActions` / `TriggerGameAction` into `v0.1` so **Flight** and **On Foot** ship testable with real clicks (LAN stays read-only).
+- **Exact Next Session Entry Point:** Check `.NET 8` SDK + clone/pin `cig-oss/starcitizen-sdk` SHA → scaffold `global.json` & `Directory.Build.props` → execute `MOD-01-TELEMETRY-CORE.md`.
 
 ### 2026-12-28 — Session 01 (`v0.1 Spec Hardening & Security Posture`)
 - **Agent / Model:** Gemini Antigravity

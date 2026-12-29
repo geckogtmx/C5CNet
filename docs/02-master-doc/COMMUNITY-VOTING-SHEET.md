@@ -29,7 +29,7 @@
 | :--- | :--- | :--- | :--- |
 | **Q1** | **Flight, Vitals, Systems & Auto-Mapped SDK Catalog** (`FLT-01..05, 07`, `CORE-02`) | Every legal `fields.toml` telemetry field & safe `ListTriggerableActions` switch + bespoke hero gauges (Shield Arcs, Door Locks, Flight Strip, QT Bar, Weapons/CMs, Law/CrimeStat, auto LIVE/PTU/EPTU detect) | *Anything missing, annoying, or that should stay **OFF** in default starter panels?* |
 | **Q2** | **Controls, Zero-Focus Display & Presets** (`CTRL-01..05`, `UX-02..04`) | Zero-focus Monitor 2 (`WS_EX_NOACTIVATE`), LAN QR tablet mode, **static** Stream Deck HTTP (no profile hijack), snap-grid Control Panel w/ Preset Memories & auto-role toggle, brand themes/accessibility, quick utility/emote pad | *Any specific control or display headache we forgot to cover?* |
-| **Q3** | **Diagnostics, Timers & Demo Mode** (`DIAG-01`, `AUTO-01`, `SIM-01`) | Server-vs-Client FPS / Ping / VRAM strip, event timers & warning chimes (ramp unlocked, shield critical, QT done), offline Demo Simulator | *What single alert or timer matters most to you?* |
+| **Q3** | **Diagnostics & Timers** (`DIAG-01`, `AUTO-01`) | Server-vs-Client FPS / Ping / VRAM strip, event timers & warning chimes (ramp unlocked, shield critical, QT done) | *What single alert or timer matters most to you?* |
 
 ---
 

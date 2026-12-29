@@ -47,14 +47,14 @@ Do **NOT** scan the entire repo or load unrelated specs unless debugging a direc
 - **No Unapproved ADR Changes:** If you hit a blocker requiring an architectural change (e.g., swapping WebView2, changing storage format, adding a network port), **STOP, propose a new ADR, and wait for operator confirmation.**
 - **Zero Guesswork on CIG Fields:** Never invent `.proto` field names or hardcode static `TriggerGameAction` strings. Check the pinned `cig-oss/starcitizen-sdk` schema (`fields.toml` / `.proto`) or query `ListTriggerableActions` dynamically.
 - **Single-Operator Friendliness:**
-  - Always include **offline automated tests** using `sc-telemetry-mock` or Demo Simulator (`SIM-01`) so code compiles and passes verification *without* launching Star Citizen.
+  - Always include **offline automated tests** using `sc-telemetry-mock` strictly inside the test project so code compiles and passes verification *without* launching Star Citizen. Zero demo/fake simulator code in the shipped app.
   - End every session with a **3-step plain-English Human Smoke Test** (no developer jargon!) so the solo operator can verify behavior in under 5 minutes.
   - Never assume multi-person PR review, CI servers, or staging clusters.
 
 ### Org-Safe Security Posture (Non-Commercial — No Over-Engineering)
 
 Protect org mates without building enterprise/commercial bloat:
-- **Do (Mandatory):** Encrypt the SC passphrase at rest (Windows DPAPI once `ADR-014` is locked); redact it from logs, snapshots, and LAN views; bind HTTP to loopback/local LAN only (read-only until QR/PIN pairing exists for actions); validate all imported JSON/feeds (verify Ed25519 where specified); pin dependencies (`cig-oss/starcitizen-sdk` SHA); publish SHA-256 release checksums; zero analytics/telemetry/auto-uploads.
+- **Do (Mandatory):** Encrypt the SC passphrase at rest (Windows DPAPI — `ADR-014` `ACCEPTED`); redact it from logs, snapshots, and LAN views; bind HTTP to loopback/local LAN only (read-only until QR/PIN pairing exists for actions); validate all imported JSON/feeds (verify Ed25519 where specified); pin dependencies (`cig-oss/starcitizen-sdk` SHA); publish SHA-256 release checksums; zero analytics/telemetry/auto-uploads.
 - **Do NOT Build (Avoid Commercial-Grade Bloat):** No user accounts, OAuth/cloud auth, paid code-signing gates, remote key management, enterprise RBAC, or heavy TLS/PKI certificate setup on local home Wi-Fi.
 
 ---
