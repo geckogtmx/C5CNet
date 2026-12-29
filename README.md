@@ -48,4 +48,5 @@ An open, modular, free & non-commercial Star Citizen companion platform built fo
 
 - Zero paywalls, ads, subscriptions, or sponsorships.
 - Zero game memory reading, DLL injection, DirectX hooking, or bundled copyrighted game assets.
+- **Security Posture (Org-Safe, Non-Commercial):** Local-first with zero hidden analytics or auto-uploads; passphrases stay encrypted on disk (DPAPI pending `ADR-014`) and are redacted from logs, snapshots, and LAN views; LAN access stays read-only until paired; imported feeds/JSON are validated (Ed25519 where specified); releases ship with pinned dependencies and SHA-256 checksums.
 - *Repository license pending decision in `ADR-011` (currently Private).*

@@ -45,6 +45,15 @@ Before writing `MOD-01` application code:
 
 ## Session Handoff Log (Newest First — Keep Last 10 Entries)
 
+### 2026-12-28 — Session 01 (`v0.1 Spec Hardening & Security Posture`)
+- **Agent / Model:** Gemini Antigravity
+- **Target Feature IDs:** `MOD-01`, `MOD-02` spec alignment + security posture
+- **Files Changed:** `AGENTS.md`, `README.md`, `MODULE-SPEC-TEMPLATE.md`, `MOD-01-TELEMETRY-CORE.md`, `MOD-02-HOST-SHELL-WEBUI.md`, `SESSION-LEDGER.md`
+- **Automated Verification Run:** N/A (documentation-only session)
+- **CIG Compliance Gate:** `PASS`
+- **Summary:** Updated module template & `MOD-01` acceptance criteria/smoke tests; created `MOD-02-HOST-SHELL-WEBUI.md` (`DRAFT`); froze `v0.1` scope pending Round 1 vote; added org-safe, non-commercial security posture to `AGENTS.md` and `README.md`.
+- **Exact Next Session Entry Point:** Operator resolves `ADR-011` (license) & `ADR-014` (DPAPI) with team → lock `MOD-01` → pin `cig-oss/starcitizen-sdk` SHA → scaffold `.NET 8` (`global.json`, `Directory.Build.props`) and execute `MOD-01-TELEMETRY-CORE.md`.
+
 ### 2026-12-28 — Session 00 (`Planning Phase Complete`)
 - **Agent / Model:** Planning Agent
 - **Completed:**

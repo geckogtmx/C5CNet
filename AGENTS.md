@@ -51,6 +51,12 @@ Do **NOT** scan the entire repo or load unrelated specs unless debugging a direc
   - End every session with a **3-step plain-English Human Smoke Test** (no developer jargon!) so the solo operator can verify behavior in under 5 minutes.
   - Never assume multi-person PR review, CI servers, or staging clusters.
 
+### Org-Safe Security Posture (Non-Commercial — No Over-Engineering)
+
+Protect org mates without building enterprise/commercial bloat:
+- **Do (Mandatory):** Encrypt the SC passphrase at rest (Windows DPAPI once `ADR-014` is locked); redact it from logs, snapshots, and LAN views; bind HTTP to loopback/local LAN only (read-only until QR/PIN pairing exists for actions); validate all imported JSON/feeds (verify Ed25519 where specified); pin dependencies (`cig-oss/starcitizen-sdk` SHA); publish SHA-256 release checksums; zero analytics/telemetry/auto-uploads.
+- **Do NOT Build (Avoid Commercial-Grade Bloat):** No user accounts, OAuth/cloud auth, paid code-signing gates, remote key management, enterprise RBAC, or heavy TLS/PKI certificate setup on local home Wi-Fi.
+
 ---
 
 ## 5. Mandatory Session Close Gate (Pass/Fail Before Ending Turn)
