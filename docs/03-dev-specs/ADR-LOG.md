@@ -21,6 +21,7 @@
 | `ADR-010` | **Single-Operator AI-Only Dev Governance (`sc-telemetry-mock` + Dual-Agent Docs)** | `ACCEPTED` | Every module spec must be testable offline via CIG's `sc-telemetry-mock` strictly inside the test project (zero demo simulator in the shipped app) and hand off cleanly between **Claude Code CLI** and **Gemini Antigravity** via `SESSION-LEDGER.md`. |
 | `ADR-011` | **License Choice: MIT** | `ACCEPTED` | Source code released publicly under the **MIT License** (binaries optional); remains compatible with `cig-oss/starcitizen-sdk` Developer Terms. **Do not copy code** from GPL-3.0 `VerseKit` or AGPL-3.0 `NiteForge`. |
 | `ADR-014` | **Passphrase Storage on Windows: DPAPI** | `ACCEPTED` | Store the Star Citizen telemetry passphrase encrypted at rest using Windows DPAPI (`CurrentUser` scope). Never stored in plain text, never logged, and never included in snapshots or LAN views. |
+| `ADR-017` | **Dual Licensing Split (MIT vs. RSI SDK Terms) & Pre-Install Notice** | `ACCEPTED` | C5CNet's original code is licensed **MIT** (`ADR-011`). Vendored Star Citizen SDK schemas under `third_party/starcitizen-sdk/` remain under `LicenseRef-StarCitizen-Developer-Terms` (never sublicensed under MIT) and are tracked in `THIRD_PARTY_NOTICES.md`. Releases/README must explain local data use and provide a support/privacy contact prior to install. |
 
 ---
 

@@ -1,11 +1,11 @@
-# MOD-01 — Telemetry Core Client, Normalized Frame Model & Mock Mode
+# MOD-01 — Telemetry Core Client & Normalized Frame Model
 
 > **Authority Level:** Module Dev Spec (Operator **"WHAT"** Contract + Agent Test Gate — Rank #4 — **REFERENCE EXAMPLE**)  
 > **Status:** `READY — ADR-011 (MIT) & ADR-014 (DPAPI) ACCEPTED; PIN SDK SHA ON INIT`  
 > **Milestone:** `v0.1`  
 > **SC Patch / SDK Stamp:** Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` — exact SHA in [`PIN.md`](../../../third_party/starcitizen-sdk/PIN.md)  
 > **Master Doc Feature IDs Covered:** `FLT-01`, `FLT-02`, `FLT-03`, `FLT-04`, `DIAG-01`, `CTRL-02` *(§4 minimal slice: `ListTriggerableActions` + single-click `TriggerGameAction`)*  
-> **Referenced ADRs:** `ADR-001`, `ADR-004`, `ADR-009`, `ADR-010`, `ADR-011`, `ADR-014`  
+> **Referenced ADRs:** `ADR-001`, `ADR-004`, `ADR-009`, `ADR-010`, `ADR-011`, `ADR-014`, `ADR-017`  
 > **CIG Skill Loaded?** `YES — sc-telemetry-compliance` (`LOCAL-ONLY`)
 
 ---
@@ -25,13 +25,13 @@
 ## 2. Inputs, Outputs & Contracts
 
 ### Inputs
-- **Live / Mock gRPC Stream:** Hard-locked to loopback `127.0.0.1:2942` / `localhost` by default (never accepts public IPs).
+- **gRPC Stream:** Hard-locked to loopback `127.0.0.1:2942` / `localhost` by default (never accepts public IPs). Test fakes live strictly in `tests/`.
 - **Passphrase:** Mandatory auth metadata/token passed on every gRPC call (3-word hyphenated generated or custom ≤128 chars). Never logged in plain text! Never included in *Export Frame Snapshot*!
 - **Schema Source:** Generated C# client stubs directly from the pinned `.proto` files in `cig-oss/starcitizen-sdk/crates/sc-telemetry-proto/proto/` (`api.proto`, `types.proto`) — **zero hand-guessed field names**.
 
 ### Outputs
 - **Internal Event Stream:** Normalized `TelemetryFrame` published via thread-safe channel / observable at 20 Hz (no UI blocking, bounded drop-oldest backpressure so slow WebViews never lag the host).
-- **Connection State Machine:** `Disconnected` → `Connecting` → `ConnectedLive` | `ConnectedMock` | `AuthFailed` → `BackoffReconnecting`.
+- **Connection State Machine:** `Disconnected` → `Connecting` → `ConnectedLive` | `AuthFailed` | `BackoffReconnecting` (zero `ConnectedMock` state in shipped code).
 - **Diagnostics Ring Buffer (`DIAG-01`):** Rolling 120-second history (`timestamp`, `serverFps`, `clientFps`, `pingMs`, `rxBytesPerSec`, `vramUsedMb`).
 - **Frame Snapshot Exporter:** Writes redacted JSON dump (strips passphrase, local username paths if sensitive) to local `snapshots/` folder with SC patch stamp + SDK SHA + frame schema version.
 
@@ -45,7 +45,7 @@
 
 ## 3. UI / UX Surface (Minimal Core Diagnostic Bindings Only)
 
-- Expose connection badge state (`LIVE`, `DISCONNECTED`, `AUTH REQUIRED`; `MOCK` only when explicitly connected to `sc-telemetry-mock` in testing), passphrase input field (masked), and **Export Frame Snapshot** button.
+- Expose connection badge state (`LIVE`, `DISCONNECTED`, `CONNECTING`, `AUTH REQUIRED`), passphrase input field (masked), and **Export Frame Snapshot** button.
 - Show mandatory unofficial disclaimer footer (`ADR-009`).
 
 ---

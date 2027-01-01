@@ -17,24 +17,24 @@
 
 ## Pending Operator Decisions & Known Gaps (Address Before Resuming `T-01.5`)
 
-- [ ] **Decision:** Add `ADR-017` clarifying MIT (C5CNet code) vs. `LicenseRef-StarCitizen-Developer-Terms` (`third_party/starcitizen-sdk/`) + pre-install data-use/privacy contact notice.
-- [ ] **Decision:** Drop `MOCK` badge / `ConnectedMock` state from the shipped state machine (keep fakes test-only).
-- [ ] **Decision:** Add optional `tools/check-docs.ps1` drift guard?
-- [ ] **Known Gap (Docs Rewrite):** Author `docs/03-dev-specs/reference/PROTO-DIGEST.md` and rewrite `tasks/v0.1-TASKS.md` to cover:
-  - Stateful tracked-contract cache keyed by `revision` (`details` sent once per revision).
-  - `MapActor` returning `null` when `actor.State` is missing even if `Vitals` is present.
-  - `RESOURCE_EXHAUSTED` (1s wrong-passphrase burst throttle — must NOT map to `AuthFailed`).
-  - `UNAVAILABLE` also meaning *"game has no passphrase yet"*.
-  - All 7 `TriggerGameActionStatus` values + `hold_ms` / `holdable` fields.
-  - `sc-5.0.5` keepalive / longer reconnect wait behavior.
-  - Flight / On Foot field-gap table (`N/A` / `PLACEHOLDER`) + proto3 scalar zero-ambiguity note.
-  - `T-01.3` note reflecting actual `GrpcServices="Both"` in `C5CNet.Core`.
+- [x] **Decision:** Add `ADR-017` clarifying MIT (C5CNet code) vs. `LicenseRef-StarCitizen-Developer-Terms` (`third_party/starcitizen-sdk/`) + pre-install data-use/privacy contact notice (`ACCEPTED` 2027-01-01).
+- [x] **Decision:** Drop `MOCK` badge / `ConnectedMock` state from the shipped state machine (keep fakes test-only; `ACCEPTED` 2027-01-01).
+- [x] **Decision:** Add `tools/check-docs.ps1` drift guard (`ACCEPTED` 2027-01-01).
+- [x] **Docs Rewrite:** Authored `docs/03-dev-specs/reference/PROTO-DIGEST.md` and rewrote `tasks/v0.1-TASKS.md` (`T-01.4b`–`T-01.17`) covering contract cache, `MapActor` vitals fix, `RESOURCE_EXHAUSTED`, `UNAVAILABLE`, 7 action statuses, `hold_ms`, keepalive, field-gap table, and `GrpcServices="Both"`.
 - [ ] **Scope Freeze:** Community Round 1 vote not yet collected — `CORE-01` (`Game.log`), `CORE-02`, and `ADR-012`/`013`/`015`/`016` stay out of `v0.1`.
 - [ ] **Housekeeping:** Decide whether to commit or ignore untracked `C5CNet-README.pdf`.
 
 ---
 
 ## Session Handoff Log (Newest First — Keep Last 10 Entries)
+
+### 2027-01-01 — Session 05 (`ADR-017, PROTO-DIGEST, v0.1 Task Rewrite & Drift Guard`)
+- **Agent / Model:** Gemini Antigravity
+- **Target Feature IDs:** Planning & task-system rewrite (no app code changed)
+- **Files Changed:** `ADR-LOG.md` (`ADR-017`), `MOD-01-TELEMETRY-CORE.md`, `MOD-02-HOST-SHELL-WEBUI.md`, `reference/PROTO-DIGEST.md`, `tools/check-docs.ps1`, `TASK-INDEX.md`, `tasks/v0.1-TASKS.md`, `README.md`, `SESSION-LEDGER.md`
+- **Automated Verification Run:** `pwsh -File tools/check-docs.ps1` (run below)
+- **CIG Compliance Gate:** `PASS`
+- **Exact Next Session Entry Point:** Resume coding at **`T-01.4b`** (`MapActor` vitals fix + `TrackedContractCache`).
 
 ### 2027-01-01 — Session 04 (`Step 1 Docs Sync — Single Source of Truth & Notices`)
 - **Agent / Model:** Claude Opus 5.5 + Gemini Antigravity

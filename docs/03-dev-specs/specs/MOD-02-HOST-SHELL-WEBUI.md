@@ -5,7 +5,7 @@
 > **Milestone:** `v0.1`  
 > **SC Patch / SDK Stamp:** Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` — exact SHA in [`PIN.md`](../../../third_party/starcitizen-sdk/PIN.md)  
 > **Master Doc Feature IDs Covered:** `CTRL-01`, `CTRL-02` *(§4 minimal slice for Flight & On Foot buttons)*, `CTRL-04` *(read-only LAN)*  
-> **Referenced ADRs:** `ADR-001`, `ADR-002`, `ADR-003`, `ADR-004`, `ADR-009`, `ADR-010`, `ADR-011`, `ADR-014`  
+> **Referenced ADRs:** `ADR-001`, `ADR-002`, `ADR-003`, `ADR-004`, `ADR-009`, `ADR-010`, `ADR-011`, `ADR-014`, `ADR-017`  
 > **CIG Skill Loaded?** `YES — sc-telemetry-compliance` (`LOCAL-ONLY`)
 
 ---
@@ -24,11 +24,11 @@
 ## 2. Inputs, Outputs & Contracts
 
 - **Inputs:**
-  - Normalized `TelemetryFrame`, connection state (`LIVE` / `MOCK` / `DISCONNECTED` / `AUTH REQUIRED`), and diagnostics summary from `MOD-01`.
+  - Normalized `TelemetryFrame`, connection state (`LIVE` / `CONNECTING` / `DISCONNECTED` / `AUTH REQUIRED`), and diagnostics summary from `MOD-01`.
   - User clicks on Monitor 2 shell controls (passphrase input, **Export Frame Snapshot** button, **Show LAN QR** toggle, page tabs).
 - **Outputs:**
   - Monitor 2 desktop window (`WS_EX_NOACTIVATE`) rendering the shared web UI.
-  - Read-only local HTTP web server bound to loopback + local LAN subnet (no public internet binding) displaying the same live/mock dashboard and a scannable QR code inside the desktop UI.
+  - Read-only local HTTP web server bound to loopback + local LAN subnet (no public internet binding) displaying the same dashboard and a scannable QR code inside the desktop UI.
   - Persistent window position/size stored in local JSON (`ADR-004`) so the app reopens on the right monitor.
 - **Failure & Edge-Case Behavior:**
   - *`MOD-01` disconnected or not yet authenticated:* UI stays responsive and displays a clear `DISCONNECTED` or `AUTH REQUIRED` badge with a one-line hint—never freezes or shows blank screen.
@@ -41,7 +41,7 @@
 ## 3. UI / UX Surface
 
 - **Required `v0.1` views/controls:**
-  - Connection status badge (`LIVE`, `DISCONNECTED`, `AUTH REQUIRED`; `MOCK` only when connected to `sc-telemetry-mock` in tests)
+  - Connection status badge (`LIVE`, `CONNECTING`, `DISCONNECTED`, `AUTH REQUIRED`)
   - Masked passphrase input + save/apply
   - **Flight** & **On Foot** tabs displaying live telemetry fields (unbuilt/missing slots show clear `PLACEHOLDER` / `N/A` labels) and clickable buttons populated dynamically from `ListTriggerableActions` *(desktop Monitor 2 only — never exposed on LAN)*
   - **Export Frame Snapshot** button
