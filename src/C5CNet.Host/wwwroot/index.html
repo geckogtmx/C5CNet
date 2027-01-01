@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C5CNet — Local Telemetry &amp; Control</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-title">C5CNet</span>
+        <span class="brand-sub" id="mode-label">LAN READ-ONLY</span>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Telemetry Views">
+        <button id="tab-flight" class="tab-btn active" role="tab" aria-selected="true" data-tab="flight">FLIGHT</button>
+        <button id="tab-onfoot" class="tab-btn" role="tab" aria-selected="false" data-tab="onfoot">ON FOOT</button>
+      </nav>
+
+      <div class="topbar-status">
+        <span id="connection-badge" class="badge badge-disconnected">DISCONNECTED</span>
+        <button id="drawer-toggle" class="btn btn-secondary desktop-only hidden" type="button" aria-expanded="false">
+          Settings &amp; LAN
+        </button>
+      </div>
+    </header>
+
+    <section id="desktop-drawer" class="drawer desktop-only hidden" aria-label="Desktop Controls">
+      <div class="drawer-grid">
+        <div class="panel">
+          <h3>Telemetry Passphrase (DPAPI Encrypted)</h3>
+          <p class="hint">Stored locally encrypted via Windows DPAPI. Never echoed or exposed to LAN.</p>
+          <div class="input-row">
+            <input id="passphrase-input" type="password" autocomplete="off" placeholder="Enter Star Citizen passphrase..." maxlength="128" />
+            <button id="btn-paste-passphrase" class="btn btn-secondary" type="button">Paste</button>
+            <button id="btn-save-passphrase" class="btn btn-primary" type="button">Save</button>
+            <button id="btn-clear-passphrase" class="btn btn-danger" type="button">Clear</button>
+          </div>
+          <div class="status-line">
+            <span>Passphrase Status: <strong id="passphrase-status">Not Configured</strong></span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Diagnostics &amp; LAN View (Read-Only)</h3>
+          <div class="action-row">
+            <button id="btn-export-snapshot" class="btn btn-secondary" type="button">Export Frame Snapshot</button>
+            <label class="toggle-label">
+              <input id="toggle-lan" type="checkbox" />
+              <span>Enable LAN View (QR + URL)</span>
+            </label>
+          </div>
+          <div id="server-warning" class="warning-banner hidden"></div>
+          <div id="lan-info" class="lan-box hidden">
+            <div id="lan-qr" class="lan-qr" aria-label="LAN QR Code"></div>
+            <div class="lan-details">
+              <div class="lan-url-label">Read-Only Tablet / Phone URL:</div>
+              <code id="lan-url" class="lan-url">N/A</code>
+              <p class="hint">LAN clients can view live Flight &amp; On Foot telemetry only (no passphrase or action buttons).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="bridge-feedback" class="feedback-line" aria-live="polite"></div>
+    </section>
+
+    <main id="view-root" class="view-root">
+      <section id="view-flight" class="tab-panel" role="tabpanel" aria-labelledby="tab-flight"></section>
+      <section id="view-onfoot" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-onfoot"></section>
+    </main>
+
+    <footer class="footer">
+      <span>Unofficial, independent community tool for Star Citizen. Not affiliated with or endorsed by Cloud Imperium Games or Roberts Space Industries.</span>
+      <span class="footer-sep">·</span>
+      <span>100% local &amp; read-only LAN display — zero cloud telemetry, zero accounts, zero analytics.</span>
+    </footer>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

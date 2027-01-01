@@ -3,7 +3,7 @@
 **One screen to see everything. Zero alt-tabs. Zero profile hijacking.**  
 An open, modular, free & non-commercial Star Citizen companion platform built for pilots, crews, and orgs—powered strictly by Star Citizen's official Telemetry API (`127.0.0.1:2942`, passphrase-protected), read-only local files, `/showlocation` coordinates, and passive USB input.
 
-> **Status:** `v0.1 — In Progress` *(core `.NET 8` scaffold, pinned SDK schema, proto codegen, and `TelemetryFrame` DTO/mapper complete; `4/4` tests passing — see [`TASK-INDEX.md`](docs/03-dev-specs/TASK-INDEX.md))*  
+> **Status:** `v0.1 VERIFIED` *(Core gRPC bridge, DPAPI passphrase, zero-focus WinForms + WebView2 host, read-only LAN QR dashboard, **Flight** & **On Foot** tabs, and dynamic §4 actions complete; `101/101` offline tests + live Star Citizen Alpha 5.0 smoke test passing — see [`TASK-INDEX.md`](docs/03-dev-specs/TASK-INDEX.md))*  
 > **SC Baseline:** Star Citizen Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` (exact SHA in [`PIN.md`](third_party/starcitizen-sdk/PIN.md))  
 > **Operating Mode:** Single Operator — AI-Agent Development (**Claude Code CLI** & **Gemini Antigravity**)
 
@@ -38,20 +38,21 @@ An open, modular, free & non-commercial Star Citizen companion platform built fo
 
 ---
 
-## Build & Test (Current `v0.1` Scaffold)
+## Build, Test & Publish (`v0.1`)
 
-Requires the **.NET 8 SDK** (pinned in [`global.json`](global.json)) on Windows 10/11:
+Requires the **.NET 8 SDK** (pinned in [`global.json`](global.json)) and **Microsoft Edge WebView2 Runtime** on Windows 10/11:
 
 ```powershell
-dotnet build C5CNet.sln
-dotnet test C5CNet.sln --no-build
+dotnet build C5CNet.sln -c Release -m:1
+dotnet test C5CNet.sln -c Release --no-build
+dotnet publish src/C5CNet.Host/C5CNet.Host.csproj -c Release --no-restore -m:1
 ```
 
 ---
 
 ## Current Roadmap Snapshot
-1. **Now (`v0.1`):** Documentation alignment + task-list rewrite, then resume [`MOD-01-TELEMETRY-CORE.md`](docs/03-dev-specs/specs/MOD-01-TELEMETRY-CORE.md) and [`MOD-02-HOST-SHELL-WEBUI.md`](docs/03-dev-specs/specs/MOD-02-HOST-SHELL-WEBUI.md) for the **Flight** + **On Foot** MVP (zero fake data; real telemetry & §4 single-click actions). Task status lives in [`TASK-INDEX.md`](docs/03-dev-specs/TASK-INDEX.md).
-2. **Parallel (Org Input):** Round 1 org scope vote via [`COMMUNITY-VOTING-SHEET.md`](docs/02-master-doc/COMMUNITY-VOTING-SHEET.md); Round 2 visual feedback runs after `v0.1` live screenshots.
+1. **Completed (`v0.1`):** [`MOD-01-TELEMETRY-CORE.md`](docs/03-dev-specs/specs/MOD-01-TELEMETRY-CORE.md) and [`MOD-02-HOST-SHELL-WEBUI.md`](docs/03-dev-specs/specs/MOD-02-HOST-SHELL-WEBUI.md) verified both offline (`101/101` tests) and live against Star Citizen Alpha 5.0 (Flight, On Foot, dynamic §4 actions, read-only LAN QR, redacted snapshots).
+2. **Next (`v0.2`):** Round 2 org visual feedback using real `v0.1` screenshots, then author [`tasks/v0.2-TASKS.md`](docs/03-dev-specs/TASK-INDEX.md) (holdable actions, static Stream Deck HTTP, layout editor & presets, plus `AUTH REQUIRED` inline feedback polish).
 3. **Full Sequence (`v0.1 → v0.8`):** See [`docs/03-dev-specs/ROADMAP-MILESTONES.md`](docs/03-dev-specs/ROADMAP-MILESTONES.md).
 
 ---

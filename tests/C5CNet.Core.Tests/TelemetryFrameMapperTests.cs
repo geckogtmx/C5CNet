@@ -198,4 +198,114 @@ public class TelemetryFrameMapperTests
         Assert.Equal("Bounty Assessment", frame.Actor.TrackedContractTitle);
         Assert.Equal("Neutralize target", frame.Actor.TrackedContractObjective);
     }
+
+    [Fact]
+    public void ActorVitalsWithoutState_MapsVitalsInsteadOfNull()
+    {
+        var raw = new TelemetryStreamResponse
+        {
+            Actor = new ActorFrame
+            {
+                Vitals = new ActorVitals
+                {
+                    Health = new Gauge { Current = 87.5f, Max = 100f },
+                    Oxygen = new Gauge { Current = 94f, Max = 100f },
+                    HeartRate = 84f
+                },
+                Environment = new ActorEnvironment
+                {
+                    ExternalTemperature = -15.5f,
+                    BreathableAtmosphere = true
+                }
+            }
+        };
+
+        var frame = TelemetryFrameMapper.Map(raw);
+
+        Assert.NotNull(frame.Actor);
+        Assert.Null(frame.Actor!.PlayerName);
+        Assert.Null(frame.Actor.Locomotion);
+        Assert.Null(frame.Actor.UecBalance);
+        Assert.Null(frame.Actor.CrimeStat);
+        Assert.Empty(frame.Actor.LocationHierarchy);
+        Assert.Equal(87.5f, frame.Actor.Health!.Current);
+        Assert.Equal(94f, frame.Actor.Oxygen!.Current);
+        Assert.Equal(84f, frame.Actor.HeartRateBpm);
+        Assert.Equal(-15.5f, frame.Actor.ExternalTemperatureC);
+        Assert.True(frame.Actor.BreathableAtmosphere);
+    }
+
+    [Fact]
+    public void TrackedContractCache_ReusesDetailsForSameRevision()
+    {
+        var cache = new TrackedContractCache();
+
+        var frame1 = new TelemetryStreamResponse
+        {
+            Actor = new ActorFrame
+            {
+                State = new ActorState
+                {
+                    TrackedContract = new ActorContract
+                    {
+                        Revision = 7,
+                        Details = new ContractDetails
+                        {
+                            Title = "ERT Bounty",
+                            CurrentObjective = new ContractObjective { Text = "Eliminate Hammerhead" }
+                        }
+                    }
+                }
+            }
+        };
+
+        var frame2 = new TelemetryStreamResponse
+        {
+            Actor = new ActorFrame
+            {
+                State = new ActorState
+                {
+                    TrackedContract = new ActorContract
+                    {
+                        Revision = 7
+                        // Details intentionally omitted on subsequent frame of same revision
+                    }
+                }
+            }
+        };
+
+        var mapped1 = TelemetryFrameMapper.Map(frame1, contractCache: cache);
+        var mapped2 = TelemetryFrameMapper.Map(frame2, contractCache: cache);
+
+        Assert.Equal("ERT Bounty", mapped1.Actor!.TrackedContractTitle);
+        Assert.Equal("Eliminate Hammerhead", mapped1.Actor.TrackedContractObjective);
+        Assert.Equal("ERT Bounty", mapped2.Actor!.TrackedContractTitle);
+        Assert.Equal("Eliminate Hammerhead", mapped2.Actor.TrackedContractObjective);
+    }
+
+    [Fact]
+    public void TrackedContractCache_ClearsWhenContractRemovedOrReset()
+    {
+        var cache = new TrackedContractCache();
+
+        var initial = new ActorContract
+        {
+            Revision = 3,
+            Details = new ContractDetails
+            {
+                Title = "Box Delivery",
+                CurrentObjective = new ContractObjective { Text = "Pick up package" }
+            }
+        };
+        Assert.NotNull(cache.Resolve(initial));
+
+        // Contract removed (tracked_contract == null) clears cache
+        Assert.Null(cache.Resolve(null));
+        Assert.Null(cache.Resolve(new ActorContract { Revision = 3 }));
+
+        // Re-populate, then Reset() clears on disconnect
+        Assert.NotNull(cache.Resolve(initial));
+        cache.Reset();
+        Assert.Null(cache.Resolve(new ActorContract { Revision = 3 }));
+    }
 }

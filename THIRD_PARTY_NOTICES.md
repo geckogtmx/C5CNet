@@ -18,6 +18,9 @@ The third-party components listed below keep their own respective licenses and a
 | `Grpc.Net.Client` | `2.67.0` | Apache-2.0 |
 | `Grpc.Net.Common` | `2.67.0` | Apache-2.0 |
 | `Microsoft.Extensions.Logging.Abstractions` | `6.0.0` | MIT |
+| `Microsoft.Web.WebView2` | `1.0.4443.33` | BSD-3-Clause |
+| `QRCoder` | `1.6.0` | MIT |
+| `System.Security.Cryptography.ProtectedData` | `8.0.0` | MIT |
 
 ## Build-Time & Test-Only Dependencies (Not Shipped in App)
 

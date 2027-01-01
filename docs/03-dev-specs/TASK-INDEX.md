@@ -4,7 +4,7 @@
 > **Rule:** Only `v0.1` is expanded to granular cards right now. Expand `v0.2+` after `v0.1` passes its live Star Citizen smoke test.  
 > **Legend:** `[ ]` Pending · `[~]` In Progress · `[x]` Verified · `[!]` Blocked
 
-**Next Task:** `T-01.4b` *(see [`tasks/v0.1-TASKS.md`](tasks/v0.1-TASKS.md))*
+**Next Task:** `v0.2 Planning` *(author `tasks/v0.2-TASKS.md` after `v0.1` tag / Round 2 visual feedback)*
 
 ---
 
@@ -27,20 +27,20 @@
 | `T-01.2` | `[x]` | Pin `cig-oss/starcitizen-sdk` & vendor `.proto` + `fields.toml` + `LICENSE`/`NOTICE` | `T-01.1` | Recorded in `PIN.md` |
 | `T-01.3` | `[x]` | `.proto` C# gRPC codegen (`GrpcServices="Both"` in `C5CNet.Core`) | `T-01.2` | Clean build, zero duplicate types |
 | `T-01.4` | `[x]` | `TelemetryFrame` DTO & null-safe mapper | `T-01.3` | 3/3 mapper tests passing |
-| `T-01.4b` | `[ ]` | Fix `MapActor` (vitals without state) & add `TrackedContractCache` by `revision` | `T-01.4` | Unit tests for vitals-only + multi-frame contract |
-| `T-01.5` | `[ ]` | Local JSON `SettingsStore` (`.corrupt` backup) & Windows DPAPI `PassphraseStore` | `T-01.1` | Round-trip, corrupt backup & ciphertext tests |
-| `T-01.6` | `[ ]` | 120s `DiagnosticsBuffer` (`DIAG-01`) & redacted `SnapshotExporter` | `T-01.4`, `T-01.5` | Eviction & zero-passphrase-leak tests |
-| `T-01.7` | `[ ]` | Pure `ConnectionStateMachine` & backoff (incl. `RESOURCE_EXHAUSTED` & `UNAVAILABLE` rules) | `T-01.1` | Deterministic transition tests (no network) |
-| `T-01.8` | `[ ]` | gRPC `TelemetryClient` (`127.0.0.1:2942`, Bearer auth, keepalive, drop-oldest channel, contract cache) | `T-01.4b`, `T-01.5`, `T-01.7` | In-process gRPC fake tests |
-| `T-01.9` | `[ ]` | §4 `ActionService` (`ListTriggerableActions`, single-click guard, all 7 statuses, `hold_ms`) | `T-01.8` | Dynamic whitelist + 7-status + 1:1 guard tests |
-| `T-01.10` | `[ ]` | Pure `WindowStyles` (`WS_EX_NOACTIVATE`) & `WindowPlacement` bounds helpers | `T-01.1` | Off-screen fallback & style-bit tests |
-| `T-01.11` | `[ ]` | `MainForm` + `WebView2` Monitor 2 desktop host + missing-runtime fallback | `T-01.5`, `T-01.10` | Clean build (`TreatWarningsAsErrors=true`) |
-| `T-01.12` | `[ ]` | Read-only `LocalWebServer` (loopback/LAN, SSE `/api/stream`, port-busy fallback, zero writes/secrets) | `T-01.6`, `T-01.8` | HTTP `200`, `404`/`405` on write, redaction tests |
-| `T-01.13` | `[ ]` | `LanAddressHelper` (private IPv4 only) & inline SVG `QrCodeHelper` | `T-01.12` | Private-IP filter & SVG output tests |
-| `T-01.14` | `[ ]` | `DesktopBridge` (allowlisted `WebMessageReceived`, desktop-only actions, masked passphrase) | `T-01.9`, `T-01.11`, `T-01.13` | Bridge allowlist & zero-echo tests |
-| `T-01.15` | `[ ]` | Shared Web UI shell + **Flight** & **On Foot** tabs (`N/A`/`PLACEHOLDER`, dynamic buttons, disclaimer) | `T-01.14` | Static asset `200`, zero CDN links, disclaimer check |
-| `T-01.16` | `[ ]` | Offline end-to-end test, security/redaction sweep, `check-docs.ps1`, publish check & CIG 6-point audit | `T-01.15` | Full Release build + tests + `check-docs.ps1` PASS |
-| `T-01.17` | `[ ]` | **Human Gate:** 5-min live Star Citizen (Borderless) smoke test (`Flight`, `On Foot`, LAN, snapshot) | `T-01.16` | Operator marks `v0.1 VERIFIED` |
+| `T-01.4b` | `[x]` | Fix `MapActor` (vitals without state) & add `TrackedContractCache` by `revision` | `T-01.4` | Unit tests for vitals-only + multi-frame contract |
+| `T-01.5` | `[x]` | Local JSON `SettingsStore` (`.corrupt` backup) & Windows DPAPI `PassphraseStore` | `T-01.1` | Round-trip, corrupt backup & ciphertext tests |
+| `T-01.6` | `[x]` | 120s `DiagnosticsBuffer` (`DIAG-01`) & redacted `SnapshotExporter` | `T-01.4`, `T-01.5` | Eviction & zero-passphrase-leak tests |
+| `T-01.7` | `[x]` | Pure `ConnectionStateMachine` & backoff (incl. `RESOURCE_EXHAUSTED` & `UNAVAILABLE` rules) | `T-01.1` | Deterministic transition tests (no network) |
+| `T-01.8` | `[x]` | gRPC `TelemetryClient` (`127.0.0.1:2942`, Bearer auth, keepalive, drop-oldest channel, contract cache) | `T-01.4b`, `T-01.5`, `T-01.7` | In-process gRPC fake tests |
+| `T-01.9` | `[x]` | §4 `ActionService` (`ListTriggerableActions`, single-click guard, all 7 statuses, `hold_ms`) | `T-01.8` | Dynamic whitelist + 7-status + 1:1 guard tests |
+| `T-01.10` | `[x]` | Pure `WindowStyles` (`WS_EX_NOACTIVATE`) & `WindowPlacement` bounds helpers | `T-01.1` | Off-screen fallback & style-bit tests |
+| `T-01.11` | `[x]` | `MainForm` + `WebView2` Monitor 2 desktop host + missing-runtime fallback | `T-01.5`, `T-01.10` | Clean build (`TreatWarningsAsErrors=true`) |
+| `T-01.12` | `[x]` | Read-only `LocalWebServer` (loopback/LAN, SSE `/api/stream`, port-busy fallback, zero writes/secrets) | `T-01.6`, `T-01.8` | HTTP `200`, `404`/`405` on write, redaction tests |
+| `T-01.13` | `[x]` | `LanAddressHelper` (private IPv4 only) & inline SVG `QrCodeHelper` | `T-01.12` | Private-IP filter & SVG output tests |
+| `T-01.14` | `[x]` | `DesktopBridge` (allowlisted `WebMessageReceived`, desktop-only actions, masked passphrase) | `T-01.9`, `T-01.11`, `T-01.13` | Bridge allowlist & zero-echo tests |
+| `T-01.15` | `[x]` | Shared Web UI shell + **Flight** & **On Foot** tabs (`N/A`/`PLACEHOLDER`, dynamic buttons, disclaimer) | `T-01.14` | Static asset `200`, zero CDN links, disclaimer check |
+| `T-01.16` | `[x]` | Offline end-to-end test, security/redaction sweep, `check-docs.ps1`, publish check & CIG 6-point audit | `T-01.15` | Full Release build + tests + `check-docs.ps1` PASS |
+| `T-01.17` | `[x]` | **Human Gate:** 5-min live Star Citizen (Borderless) smoke test (`Flight`, `On Foot`, LAN, snapshot) | `T-01.16` | Operator marks `v0.1 VERIFIED` |
 
 ---
 

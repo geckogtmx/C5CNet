@@ -95,12 +95,12 @@ public sealed record PowerDto(
 
 public sealed record ActorDto(
     string? PlayerName,
-    string Locomotion,
+    string? Locomotion,
     string? CrewRole,
     string? SeatName,
     string? OperatorMode,
-    long UecBalance,
-    uint CrimeStat,
+    long? UecBalance,
+    uint? CrimeStat,
     IReadOnlyList<string> LocationHierarchy,
     string? Jurisdiction,
     bool? ArmisticeZone,

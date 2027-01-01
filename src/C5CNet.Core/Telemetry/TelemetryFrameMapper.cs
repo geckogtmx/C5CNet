@@ -8,7 +8,10 @@ namespace C5CNet.Core.Telemetry;
 /// </summary>
 public static class TelemetryFrameMapper
 {
-    public static TelemetryFrame Map(TelemetryStreamResponse response, DateTimeOffset? receivedAtUtc = null)
+    public static TelemetryFrame Map(
+        TelemetryStreamResponse response,
+        DateTimeOffset? receivedAtUtc = null,
+        TrackedContractCache? contractCache = null)
     {
         ArgumentNullException.ThrowIfNull(response);
 
@@ -20,7 +23,7 @@ public static class TelemetryFrameMapper
             Game = MapGame(response.Game),
             Diagnostics = MapDiagnostics(response.Game?.Debug),
             Flight = MapFlight(response.Vehicle?.State),
-            Actor = MapActor(response.Actor)
+            Actor = MapActor(response.Actor, contractCache)
         };
     }
 
@@ -129,9 +132,9 @@ public static class TelemetryFrameMapper
             ShieldEmitters: power.ShieldEmitters);
     }
 
-    private static ActorDto? MapActor(ActorFrame? actor)
+    private static ActorDto? MapActor(ActorFrame? actor, TrackedContractCache? contractCache = null)
     {
-        if (actor is null || actor.State is null)
+        if (actor is null || (actor.State is null && actor.Vitals is null && actor.Environment is null))
         {
             return null;
         }
@@ -139,21 +142,23 @@ public static class TelemetryFrameMapper
         var st = actor.State;
         var vit = actor.Vitals;
         var env = actor.Environment;
-        var loc = st.Location;
-        var contract = st.TrackedContract?.Details;
+        var loc = st?.Location;
+        var contract = st is null
+            ? null
+            : (contractCache is not null ? contractCache.Resolve(st.TrackedContract) : st.TrackedContract?.Details);
 
         var hierarchy = loc is not null
             ? loc.Hierarchy.Select(h => NonEmptyOrNull(h.DisplayName) ?? h.Id).Where(s => !string.IsNullOrEmpty(s)).ToArray()
             : Array.Empty<string>();
 
         return new ActorDto(
-            PlayerName: NonEmptyOrNull(st.PlayerName),
-            Locomotion: MapLocomotion(st.Locomotion),
-            CrewRole: st.CrewRole != ActorCrewRole.Unspecified ? MapCrewRole(st.CrewRole) : null,
-            SeatName: NonEmptyOrNull(st.SeatName),
-            OperatorMode: st.HasOperatorMode ? MapOperatorMode(st.OperatorMode) : null,
-            UecBalance: st.UecBalance,
-            CrimeStat: st.CrimeStat,
+            PlayerName: st is not null ? NonEmptyOrNull(st.PlayerName) : null,
+            Locomotion: st is not null ? MapLocomotion(st.Locomotion) : null,
+            CrewRole: st is not null && st.CrewRole != ActorCrewRole.Unspecified ? MapCrewRole(st.CrewRole) : null,
+            SeatName: st is not null ? NonEmptyOrNull(st.SeatName) : null,
+            OperatorMode: st is not null && st.HasOperatorMode ? MapOperatorMode(st.OperatorMode) : null,
+            UecBalance: st is not null ? st.UecBalance : null,
+            CrimeStat: st is not null ? st.CrimeStat : null,
             LocationHierarchy: hierarchy,
             Jurisdiction: loc?.Jurisdiction is not null ? NonEmptyOrNull(loc.Jurisdiction.DisplayName) : null,
             ArmisticeZone: loc is not null ? loc.ArmisticeZone : null,
