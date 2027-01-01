@@ -4,7 +4,7 @@
 > **Rule:** Only `v0.1` is expanded to granular cards right now. Expand `v0.2+` after `v0.1` passes its live Star Citizen smoke test.  
 > **Legend:** `[ ]` Pending · `[~]` In Progress · `[x]` Verified · `[!]` Blocked
 
-**Next Task:** `v0.2 Planning` *(author `tasks/v0.2-TASKS.md` after `v0.1` tag / Round 2 visual feedback)*
+**Next Task:** `v0.2 Planning` *(author `tasks/v0.2-TASKS.md`)*
 
 ---
 
@@ -54,4 +54,4 @@
 | **`v0.5` — HOTAS / HOSAS Stick Intel** | `T-05.x` | Passive `Vortice.DirectInput` monitor (`SIM-01` visualizer), read-only `actionmaps.xml` patch vault, press-to-identify, Flight-Inhibit (`STK-01..05`). | `tasks/v0.5-TASKS.md` |
 | **`v0.6` — Voice & Alerts (`dIKta.me`)** | `T-06.x` | Optional local/BYOK PTT voice & spoken alerts (`VOX-01`, `HPT-01`), §4 explicit-intent guard, offline fallback. | `tasks/v0.6-TASKS.md` |
 | **`v0.7` — Social, Org & Optional Plugins** | `T-07.x` | Manual Discord beacons, Ed25519-signed `feed.json` (`SOC-01..03`, `COL-01..03`), optional plugins (`CORE-01`, `BRG-01`, `OCR-01`). | `tasks/v0.7-TASKS.md` |
-| **`v0.8` — Hardening & `v1.0` Public MIT Release** | `T-08.x` | RAM/GPU tuning, portable `.zip` + SHA-256 checksums, license audit, final CIG 6-point pass, 2-hour mixed playtest. | `tasks/v0.8-TASKS.md` |
+| **`v0.8` — UI/UX Design Pass & `v1.0` Public MIT Release** | `T-08.x` | Dedicated UI/UX visual polish, RAM/GPU tuning, portable `.zip` + SHA-256 checksums, license audit, final CIG 6-point pass, 2-hour mixed playtest. | `tasks/v0.8-TASKS.md` |

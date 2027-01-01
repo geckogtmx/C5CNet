@@ -52,7 +52,7 @@ dotnet publish src/C5CNet.Host/C5CNet.Host.csproj -c Release --no-restore -m:1
 
 ## Current Roadmap Snapshot
 1. **Completed (`v0.1`):** [`MOD-01-TELEMETRY-CORE.md`](docs/03-dev-specs/specs/MOD-01-TELEMETRY-CORE.md) and [`MOD-02-HOST-SHELL-WEBUI.md`](docs/03-dev-specs/specs/MOD-02-HOST-SHELL-WEBUI.md) verified both offline (`101/101` tests) and live against Star Citizen Alpha 5.0 (Flight, On Foot, dynamic §4 actions, read-only LAN QR, redacted snapshots).
-2. **Next (`v0.2`):** Round 2 org visual feedback using real `v0.1` screenshots, then author [`tasks/v0.2-TASKS.md`](docs/03-dev-specs/TASK-INDEX.md) (holdable actions, static Stream Deck HTTP, layout editor & presets, plus `AUTH REQUIRED` inline feedback polish).
+2. **Next (`v0.2`):** Author [`tasks/v0.2-TASKS.md`](docs/03-dev-specs/TASK-INDEX.md) (holdable actions, static Stream Deck HTTP, layout editor & presets, plus `AUTH REQUIRED` inline feedback polish). Dedicated UI/UX visual polish & optional org feedback run after core tech (`v0.8`).
 3. **Full Sequence (`v0.1 → v0.8`):** See [`docs/03-dev-specs/ROADMAP-MILESTONES.md`](docs/03-dev-specs/ROADMAP-MILESTONES.md).
 
 ---

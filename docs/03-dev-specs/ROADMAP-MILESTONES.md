@@ -36,11 +36,11 @@ When one person orchestrates AI coding agents across weeks:
 | **v0.5 — HOTAS / HOSAS Stick Intel** | `MOD-09-STICK-INTELLIGENCE` | `STK-01..05` *(+ opt: `UX-07`)* | Parse anonymized sample `actionmaps.xml` files; mock DirectInput 128-btn events; test Flight-Inhibit >25% rule | Pull real stick triggers to confirm Press-to-Identify; zero Speed Limiter to verify warning; run Patch Vault backup. |
 | **v0.6 — Voice & Alerts (`dIKta.me`)** | `MOD-10-VOICE-ALERTS` | `VOX-01`, `HPT-01` *(+ opt: `VOX-02..04`)* | Mock PTT intent routing; confirm §4 no-unattended-action enforcement; verify offline fallback when no API key set | Trigger explicit PTT ship command + hear critical shield / server-FPS warning alert. |
 | **v0.7 — Social, Org & Optional Plugins** | `MOD-11-SOCIAL-COLLAB` *(+ opt plugins)* | `SOC-01..03`, `COL-01..03` *(+ opt: `IDN-01`, `FLT-ORG-01..02`, `BRG-01..02`, `OCR-01`)* | Verify Ed25519 signature rejection on tampered `feed.json`; automated grep audit confirming **zero** live telemetry egress! | Post manual LFG/POI beacon to test Discord channel; subscribe to sample signed `feed.json`. |
-| **v0.8 — Feedback Slim-Down & v1.0** | `MOD-12-HARDENING-RELEASE` | Trim defaults, tune RAM/GPU, finalize Pilot/Miner/Hauler/Gunner presets | Clean `dotnet publish` portable folder check; verify unofficial disclaimer visible; full `sc-telemetry-compliance` final audit | Fresh-extract `.zip` on clean folder; run 2-hour mixed playtest across 2 ship roles with zero crashes or focus loss. |
+| **v0.8 — UI/UX Design Pass, Hardening & v1.0** | `MOD-12-HARDENING-RELEASE` | Dedicated UI/UX visual polish, trim defaults, tune RAM/GPU, finalize Pilot/Miner/Hauler/Gunner presets | Clean `dotnet publish` portable folder check; verify unofficial disclaimer visible; full `sc-telemetry-compliance` final audit | Fresh-extract `.zip` on clean folder; run 2-hour mixed playtest across 2 ship roles with zero crashes or focus loss. |
 
 ---
 
 ## Mandatory Pause Points (Preventing Solo Burnout & Patch Shock)
-- **After v0.1 (Round 2 Visual Feedback):** Share early mocks / live screenshots with the org for layout, theme, and starter-preset tweaks — and capture real frame dumps across ships *before* writing v0.2 specs.
+- **UI/UX Design & Org Feedback Pass (After Core Tech / Before v0.8):** Build working `v0.2–v0.7` tech first; run the dedicated visual UI/UX design pass (and optional org screenshot feedback) once the core features are working.
 - **After v0.3:** Confirm real-world `/showlocation` dead-reckoning accuracy on at least 1 moon and 1 space POI.
 - **Every SC Patch Day:** Run `.claude/skills/sc-telemetry-compliance/references/03-schema-quirks-patch-diffs.md` *before* starting the next coding session.

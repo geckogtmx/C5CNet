@@ -37,7 +37,7 @@
 - **Operator Live Smoke Test (`T-01.17`):** `PASS` (`DISCONNECTED` without SC, `AUTH REQUIRED` on wrong passphrase, `LIVE` Flight + On Foot telemetry, dynamic `Refresh Actions` + live in-game action clicks, crisp scannable LAN QR + read-only phone view, redacted snapshot `.json`).
 - **Operator Notes Queued for `v0.2`:** (1) SC locks mouse cursor inside game window until Alt+Tab (further research / Stream Deck & LAN priority). (2) `AUTH REQUIRED` state is silent inside the passphrase input box; add inline error banner + auto-hide/collapse once valid in `v0.2` UI polish.
 - **CIG Compliance Gate:** `PASS` (6-point audit + live verification)
-- **Exact Next Session Entry Point:** Tag `v0.1`, run optional Round 2 org visual feedback with real screenshots, then author `docs/03-dev-specs/tasks/v0.2-TASKS.md`.
+- **Exact Next Session Entry Point:** Author `v0.2` specs and `docs/03-dev-specs/tasks/v0.2-TASKS.md` (org visual feedback deferred; dedicated UI/UX design pass scheduled after core tech before/in `v0.8`).
 
 ### 2027-01-01 — Session 18 (`T-01.16: Offline E2E, Release Publish & CIG 6-Point Audit`)
 - **Agent / Model:** Gemini Antigravity (Gemini Hydrogen Medium)
