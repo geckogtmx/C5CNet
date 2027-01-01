@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using C5CNet.Core.Actions;
+using C5CNet.Core.Catalog;
 using C5CNet.Core.Config;
 using C5CNet.Core.Diagnostics;
+using C5CNet.Core.Layout;
 using C5CNet.Core.Server;
 using C5CNet.Core.Telemetry;
 
@@ -30,17 +32,35 @@ public sealed class DesktopBridge
         "getBootstrap",
         "savePassphrase",
         "pastePassphraseFromClipboard",
+        "pasteClipboardText",
         "clearPassphrase",
         "triggerAction",
         "refreshActions",
         "exportSnapshot",
-        "setLanEnabled"
+        "setLanEnabled",
+        "getPresets",
+        "saveUserPreset",
+        "deleteUserPreset",
+        "resetToSuggestedPreset",
+        "exportPresetJson",
+        "importPresetJson",
+        "setAutoRoleSwitch",
+        "setActivePreset",
+        "getPairingState",
+        "rotatePairingPin",
+        "revokePairedDevices"
     };
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    private static readonly JsonSerializerOptions PresetDeserializeOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) }
     };
 
     private readonly IPassphraseStore _passphraseStore;
@@ -52,6 +72,9 @@ public sealed class DesktopBridge
     private readonly Func<string?> _readClipboardText;
     private readonly Func<LanStatusInfo> _getLanStatus;
     private readonly Func<bool, CancellationToken, Task<LanStatusInfo>> _setLanEnabledAsync;
+    private readonly PresetStore? _presetStore;
+    private readonly LanPairingService? _pairingService;
+    private readonly SdkFieldCatalog _fieldCatalog;
 
     public DesktopBridge(
         IPassphraseStore passphraseStore,
@@ -62,7 +85,10 @@ public sealed class DesktopBridge
         SnapshotExporter snapshotExporter,
         Func<string?> readClipboardText,
         Func<LanStatusInfo> getLanStatus,
-        Func<bool, CancellationToken, Task<LanStatusInfo>> setLanEnabledAsync)
+        Func<bool, CancellationToken, Task<LanStatusInfo>> setLanEnabledAsync,
+        PresetStore? presetStore = null,
+        LanPairingService? pairingService = null,
+        SdkFieldCatalog? fieldCatalog = null)
     {
         _passphraseStore = passphraseStore ?? throw new ArgumentNullException(nameof(passphraseStore));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
@@ -73,6 +99,9 @@ public sealed class DesktopBridge
         _readClipboardText = readClipboardText ?? throw new ArgumentNullException(nameof(readClipboardText));
         _getLanStatus = getLanStatus ?? throw new ArgumentNullException(nameof(getLanStatus));
         _setLanEnabledAsync = setLanEnabledAsync ?? throw new ArgumentNullException(nameof(setLanEnabledAsync));
+        _presetStore = presetStore;
+        _pairingService = pairingService;
+        _fieldCatalog = fieldCatalog ?? SdkFieldCatalog.Default;
     }
 
     /// <summary>
@@ -126,11 +155,23 @@ public sealed class DesktopBridge
                     "getBootstrap" => HandleGetBootstrap(),
                     "savePassphrase" => HandleSavePassphrase(payload),
                     "pastePassphraseFromClipboard" => HandlePastePassphraseFromClipboard(),
+                    "pasteClipboardText" => HandlePasteClipboardText(),
                     "clearPassphrase" => HandleClearPassphrase(),
                     "triggerAction" => await HandleTriggerActionAsync(payload, cancellationToken).ConfigureAwait(false),
                     "refreshActions" => await HandleRefreshActionsAsync(cancellationToken).ConfigureAwait(false),
                     "exportSnapshot" => HandleExportSnapshot(),
                     "setLanEnabled" => await HandleSetLanEnabledAsync(payload, cancellationToken).ConfigureAwait(false),
+                    "getPresets" => HandleGetPresets(),
+                    "saveUserPreset" => HandleSaveUserPreset(payload),
+                    "deleteUserPreset" => HandleDeleteUserPreset(payload),
+                    "resetToSuggestedPreset" => HandleResetToSuggestedPreset(payload),
+                    "exportPresetJson" => HandleExportPresetJson(payload),
+                    "importPresetJson" => HandleImportPresetJson(payload),
+                    "setAutoRoleSwitch" => HandleSetAutoRoleSwitch(payload),
+                    "setActivePreset" => HandleSetActivePreset(payload),
+                    "getPairingState" => HandleGetPairingState(),
+                    "rotatePairingPin" => HandleRotatePairingPin(),
+                    "revokePairedDevices" => HandleRevokePairedDevices(),
                     _ => throw new InvalidOperationException($"Unhandled command '{command}'.")
                 };
 
@@ -154,17 +195,29 @@ public sealed class DesktopBridge
     private object HandleGetBootstrap()
     {
         var lan = _getLanStatus();
+        var settings = _settingsStore.Load();
+        var roleDetail = RoleModeDetector.DetectDetailed(_telemetryClient.LatestFrame);
         return new
         {
             hasPassphrase = _passphraseStore.HasPassphrase,
             connectionState = _telemetryClient.State.ToString(),
             actions = _actionService.CachedActions,
+            actionsRefreshError = _actionService.LastRefreshError,
             lanEnabled = lan.LanEnabled,
             lanPort = lan.LanPort,
             localUrl = lan.LocalUrl,
             lanUrl = lan.LanUrl,
             lanQrSvg = lan.LanQrSvg,
-            serverWarning = lan.ServerWarning
+            serverWarning = lan.ServerWarning,
+            suggestedPresets = SuggestedPresets.All,
+            userPresets = _presetStore?.LoadUserPresets() ?? Array.Empty<LayoutPreset>(),
+            activePresetId = settings.ActivePresetId,
+            autoRoleSwitchEnabled = settings.AutoRoleSwitchEnabled,
+            detectedRole = roleDetail.Role,
+            detectedRoleDetail = roleDetail,
+            pairingPin = _pairingService?.CurrentPin,
+            pairedClientCount = _pairingService?.ActiveTokenCount ?? 0,
+            fieldCatalog = _fieldCatalog.All
         };
     }
 
@@ -330,6 +383,335 @@ public sealed class DesktopBridge
             lanUrl = lan.LanUrl,
             lanQrSvg = lan.LanQrSvg,
             serverWarning = lan.ServerWarning
+        };
+    }
+
+    private object HandleGetPresets()
+    {
+        var settings = _settingsStore.Load();
+        return new
+        {
+            suggestedPresets = SuggestedPresets.All,
+            userPresets = _presetStore?.LoadUserPresets() ?? Array.Empty<LayoutPreset>(),
+            activePresetId = settings.ActivePresetId,
+            autoRoleSwitchEnabled = settings.AutoRoleSwitchEnabled
+        };
+    }
+
+    private object HandleSaveUserPreset(JsonElement payload)
+    {
+        var store = RequirePresetStore();
+        if (payload.ValueKind != JsonValueKind.Object)
+        {
+            throw new BridgeArgumentException("INVALID_ARGUMENT", "Payload must be a JSON object.");
+        }
+
+        var presetElement = payload.TryGetProperty("preset", out var nestedPreset) && nestedPreset.ValueKind == JsonValueKind.Object
+            ? nestedPreset
+            : payload;
+
+        LayoutPreset? parsed;
+        try
+        {
+            parsed = JsonSerializer.Deserialize<LayoutPreset>(presetElement.GetRawText(), PresetDeserializeOptions);
+        }
+        catch (JsonException ex)
+        {
+            throw new BridgeArgumentException("INVALID_PRESET", $"Invalid preset JSON: {ex.Message}");
+        }
+
+        if (parsed is null)
+        {
+            throw new BridgeArgumentException("INVALID_PRESET", "Preset payload is required.");
+        }
+
+        LayoutPreset saved;
+        try
+        {
+            saved = store.SaveUserPreset(parsed);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new BridgeArgumentException("INVALID_PRESET", ex.Message);
+        }
+
+        var settings = _settingsStore.Load();
+        if (TryGetBool(payload, "activate") == true &&
+            !string.Equals(settings.ActivePresetId, saved.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            settings = settings with { ActivePresetId = saved.Id };
+            _settingsStore.Save(settings);
+        }
+
+        return new
+        {
+            preset = saved,
+            userPresets = store.LoadUserPresets(),
+            activePresetId = settings.ActivePresetId
+        };
+    }
+
+    private object HandleDeleteUserPreset(JsonElement payload)
+    {
+        var store = RequirePresetStore();
+        if (payload.ValueKind != JsonValueKind.Object)
+        {
+            throw new BridgeArgumentException("INVALID_ARGUMENT", "Payload must be a JSON object.");
+        }
+
+        var id = TryGetString(payload, "id");
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            throw new BridgeArgumentException("INVALID_ARGUMENT", "Preset id is required.");
+        }
+
+        var deleted = store.DeleteUserPreset(id);
+        var settings = _settingsStore.Load();
+        if (deleted && string.Equals(settings.ActivePresetId, id.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            settings = settings with { ActivePresetId = null };
+            _settingsStore.Save(settings);
+        }
+
+        return new
+        {
+            deleted,
+            id = id.Trim(),
+            userPresets = store.LoadUserPresets(),
+            activePresetId = settings.ActivePresetId
+        };
+    }
+
+    private object HandleResetToSuggestedPreset(JsonElement payload)
+    {
+        var store = RequirePresetStore();
+        if (payload.ValueKind != JsonValueKind.Object)
+        {
+            throw new BridgeArgumentException("INVALID_ARGUMENT", "Payload must be a JSON object.");
+        }
+
+        var id = TryGetString(payload, "id") ?? TryGetString(payload, "suggestedId");
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            throw new BridgeArgumentException("INVALID_ARGUMENT", "Suggested preset id is required.");
+        }
+
+        var reset = store.ResetToSuggested(id);
+        if (reset is null)
+        {
+            throw new BridgeArgumentException("NOT_FOUND", $"Suggested preset '{id}' was not found.");
+        }
+
+        return new
+        {
+            preset = reset,
+            userPresets = store.LoadUserPresets()
+        };
+    }
+
+    private object HandleExportPresetJson(JsonElement payload)
+    {
+        var store = RequirePresetStore();
+        if (payload.ValueKind != JsonValueKind.Object)
+        {
+            throw new BridgeArgumentException("INVALID_ARGUMENT", "Payload must be a JSON object.");
+        }
+
+        var id = TryGetString(payload, "id");
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            throw new BridgeArgumentException("INVALID_ARGUMENT", "Preset id is required.");
+        }
+
+        var json = store.ExportPresetJson(id);
+        if (json is null)
+        {
+            throw new BridgeArgumentException("NOT_FOUND", $"Preset '{id}' was not found.");
+        }
+
+        return new
+        {
+            id = id.Trim(),
+            json
+        };
+    }
+
+    private object HandleImportPresetJson(JsonElement payload)
+    {
+        var store = RequirePresetStore();
+        if (payload.ValueKind != JsonValueKind.Object)
+        {
+            throw new BridgeArgumentException("INVALID_ARGUMENT", "Payload must be a JSON object.");
+        }
+
+        var json = TryGetString(payload, "json");
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            throw new BridgeArgumentException("INVALID_ARGUMENT", "Preset JSON string is required.");
+        }
+
+        var result = store.ImportPresetJson(json);
+        if (!result.Succeeded || result.Preset is null)
+        {
+            throw new BridgeArgumentException("INVALID_PRESET", result.Error ?? "Invalid preset JSON.");
+        }
+
+        var settings = _settingsStore.Load();
+        if (TryGetBool(payload, "activate") == true &&
+            !string.Equals(settings.ActivePresetId, result.Preset.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            settings = settings with { ActivePresetId = result.Preset.Id };
+            _settingsStore.Save(settings);
+        }
+
+        return new
+        {
+            preset = result.Preset,
+            userPresets = store.LoadUserPresets(),
+            activePresetId = settings.ActivePresetId
+        };
+    }
+
+    private object HandleSetAutoRoleSwitch(JsonElement payload)
+    {
+        if (payload.ValueKind != JsonValueKind.Object ||
+            TryGetBool(payload, "enabled") is not { } enabled)
+        {
+            throw new BridgeArgumentException("INVALID_ARGUMENT", "enabled boolean is required.");
+        }
+
+        var current = _settingsStore.Load();
+        var activePresetId = current.ActivePresetId;
+        if (payload.TryGetProperty("activePresetId", out var presetIdElem))
+        {
+            activePresetId = presetIdElem.ValueKind == JsonValueKind.String
+                ? (string.IsNullOrWhiteSpace(presetIdElem.GetString()) ? null : presetIdElem.GetString()!.Trim())
+                : presetIdElem.ValueKind == JsonValueKind.Null
+                    ? null
+                    : throw new BridgeArgumentException("INVALID_ARGUMENT", "activePresetId must be a string or null.");
+        }
+
+        var updated = current with
+        {
+            AutoRoleSwitchEnabled = enabled,
+            ActivePresetId = activePresetId
+        };
+        if (!Equals(updated, current))
+        {
+            _settingsStore.Save(updated);
+        }
+
+        return new
+        {
+            autoRoleSwitchEnabled = updated.AutoRoleSwitchEnabled,
+            activePresetId = updated.ActivePresetId
+        };
+    }
+
+    private object HandleSetActivePreset(JsonElement payload)
+    {
+        if (payload.ValueKind != JsonValueKind.Object)
+        {
+            throw new BridgeArgumentException("INVALID_ARGUMENT", "Payload must be a JSON object.");
+        }
+
+        string? presetId = null;
+        if (payload.TryGetProperty("presetId", out var prop) && prop.ValueKind != JsonValueKind.Null)
+        {
+            if (prop.ValueKind != JsonValueKind.String)
+            {
+                throw new BridgeArgumentException("INVALID_ARGUMENT", "presetId must be a string or null.");
+            }
+
+            var raw = prop.GetString();
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                var trimmed = raw.Trim();
+                var exists = SuggestedPresets.GetById(trimmed) is not null ||
+                    (_presetStore?.LoadUserPresets().Any(p => string.Equals(p.Id, trimmed, StringComparison.OrdinalIgnoreCase)) ?? false);
+                if (!exists)
+                {
+                    throw new BridgeArgumentException("NOT_FOUND", $"Preset '{trimmed}' was not found.");
+                }
+
+                presetId = trimmed;
+            }
+        }
+
+        var current = _settingsStore.Load();
+        var updated = current with { ActivePresetId = presetId };
+        if (!Equals(updated, current))
+        {
+            _settingsStore.Save(updated);
+        }
+
+        return new
+        {
+            activePresetId = updated.ActivePresetId
+        };
+    }
+
+    private object HandlePasteClipboardText()
+    {
+        var text = _readClipboardText();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            throw new BridgeArgumentException("CLIPBOARD_EMPTY", "Clipboard does not contain text.");
+        }
+
+        return new { text = text.Trim() };
+    }
+
+    private object HandleGetPairingState()
+    {
+        var pairing = RequirePairingService();
+        return new
+        {
+            pairingPin = pairing.CurrentPin,
+            pairedClientCount = pairing.ActiveTokenCount
+        };
+    }
+
+    private object HandleRotatePairingPin()
+    {
+        var pairing = RequirePairingService();
+        var newPin = pairing.RotatePin();
+        return new
+        {
+            pairingPin = newPin,
+            pairedClientCount = pairing.ActiveTokenCount
+        };
+    }
+
+    private object HandleRevokePairedDevices()
+    {
+        var pairing = RequirePairingService();
+        pairing.RevokeAll();
+        return new
+        {
+            pairingPin = pairing.CurrentPin,
+            pairedClientCount = pairing.ActiveTokenCount
+        };
+    }
+
+    private PresetStore RequirePresetStore()
+        => _presetStore ?? throw new BridgeArgumentException("PRESET_STORE_UNAVAILABLE", "Preset store is not configured.");
+
+    private LanPairingService RequirePairingService()
+        => _pairingService ?? throw new BridgeArgumentException("PAIRING_UNAVAILABLE", "LAN pairing service is not configured.");
+
+    private static bool? TryGetBool(JsonElement obj, string propertyName)
+    {
+        if (!obj.TryGetProperty(propertyName, out var prop))
+        {
+            return null;
+        }
+
+        return prop.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => null
         };
     }
 

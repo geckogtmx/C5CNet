@@ -39,13 +39,46 @@ public sealed class SettingsStoreTests : IDisposable
             Port = 2942,
             LanPort = 9090,
             LanEnabled = true,
-            WindowBounds = new WindowBounds(1920, 40, 1280, 720)
+            WindowBounds = new WindowBounds(1920, 40, 1280, 720),
+            AutoRoleSwitchEnabled = false,
+            ActivePresetId = "custom-slot-1"
         };
 
         store.Save(expected);
         var actual = store.Load();
 
         Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void LegacyV01Settings_DeserializesWithAutoRoleDefaultTrue()
+    {
+        const string legacyJson = """
+            {
+              "host": "127.0.0.1",
+              "port": 2942,
+              "lanPort": 8081,
+              "lanEnabled": true,
+              "windowBounds": {
+                "x": 100,
+                "y": 50,
+                "width": 1200,
+                "height": 800
+              }
+            }
+            """;
+        File.WriteAllText(_settingsPath, legacyJson);
+        var store = new SettingsStore(_settingsPath);
+
+        var settings = store.Load();
+
+        Assert.Equal("127.0.0.1", settings.Host);
+        Assert.Equal(2942, settings.Port);
+        Assert.Equal(8081, settings.LanPort);
+        Assert.True(settings.LanEnabled);
+        Assert.Equal(new WindowBounds(100, 50, 1200, 800), settings.WindowBounds);
+        Assert.True(settings.AutoRoleSwitchEnabled);
+        Assert.Null(settings.ActivePresetId);
     }
 
     [Fact]

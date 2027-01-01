@@ -23,6 +23,8 @@ public static class TelemetryFrameMapper
             Game = MapGame(response.Game),
             Diagnostics = MapDiagnostics(response.Game?.Debug),
             Flight = MapFlight(response.Vehicle?.State),
+            Weapons = MapWeapons(response.Weapons),
+            Turret = MapTurret(response.Turret),
             Actor = MapActor(response.Actor, contractCache)
         };
     }
@@ -110,8 +112,101 @@ public static class TelemetryFrameMapper
             QuantumDestination: qt?.Destination is not null ? NonEmptyOrNull(qt.Destination.DisplayName) : null,
             QuantumEtaSeconds: qt is not null && qt.HasEtaSeconds ? qt.EtaSeconds : null,
             QuantumRemainingDistanceM: qt is not null && qt.HasRemainingDistanceM ? qt.RemainingDistanceM : null,
-            Power: MapPower(v.Power));
+            Power: MapPower(v.Power),
+            Annunciators: MapAnnunciators(v.Annunciators),
+            TransformationState: state is not null && state.HasTransformation ? MapDeployment(state.Transformation) : null,
+            IfcsGravityCompensation: ToAvailability(settings?.IfcsGravityCompensation),
+            IfcsProximityAssist: ToAvailability(settings?.IfcsProximityAssist),
+            IfcsProximityAssistLanding: ToAvailability(settings?.IfcsProximityAssistLanding),
+            IfcsStability: ToAvailability(settings?.IfcsStability),
+            IfcsCore: ToAvailability(settings?.IfcsCore),
+            IfcsWindCompensation: ToAvailability(settings?.IfcsWindCompensation),
+            IfcsCommandBehaviour: ToAvailability(settings?.IfcsCommandBehaviour),
+            IfcsSpacebreakEnablesBoost: settings is not null ? settings.IfcsSpacebreakEnablesBoost : null,
+            AdvancedHudEnabledScm: settings is not null ? settings.AdvancedHudEnabledScm : null,
+            AdvancedHudEnabledNav: settings is not null ? settings.AdvancedHudEnabledNav : null,
+            AdvancedHudLabels: settings is not null ? settings.AdvancedHudLabels : null,
+            CoursePrediction: settings is not null ? settings.CoursePrediction : null,
+            IfcsGSafeDisabledByBoost: settings is not null ? settings.IfcsGSafeDisabledByBoost : null,
+            FlightLightAmplification: settings is not null ? settings.FlightLightAmplification : null);
     }
+
+    private static AnnunciatorsDto? MapAnnunciators(VehicleAnnunciator? annunciators)
+    {
+        if (annunciators is null)
+        {
+            return null;
+        }
+
+        return new AnnunciatorsDto(
+            Pwr: MapAnnunciatorState(annunciators.Pwr),
+            Wpn: MapAnnunciatorState(annunciators.Wpn),
+            Thr: MapAnnunciatorState(annunciators.Thr),
+            Shld: MapAnnunciatorState(annunciators.Shld),
+            Cool: MapAnnunciatorState(annunciators.Cool),
+            Qdrv: MapAnnunciatorState(annunciators.Qdrv),
+            Radr: MapAnnunciatorState(annunciators.Radr),
+            Prox: MapAnnunciatorState(annunciators.Prox),
+            Hit: MapAnnunciatorState(annunciators.Hit),
+            Misl: MapAnnunciatorState(annunciators.Misl));
+    }
+
+    private static WeaponsDto? MapWeapons(WeaponsFrame? weapons)
+    {
+        if (weapons is null)
+        {
+            return null;
+        }
+
+        var settings = weapons.Settings is null
+            ? null
+            : new WeaponsSettingsDto(
+                FallbackConvergenceDistance: weapons.Settings.FallbackConvergenceDistance,
+                MagnifiedUi: weapons.Settings.MagnifiedUi,
+                PrecisionLines: weapons.Settings.PrecisionLines,
+                StaggeredFire: weapons.Settings.StaggeredFire,
+                UseLagPips: weapons.Settings.UseLagPips,
+                UseSinglePips: weapons.Settings.UseSinglePips,
+                UseFadingPips: weapons.Settings.UseFadingPips,
+                GimbalsLocked: weapons.Settings.GimbalsLocked);
+
+        var items = weapons.Weapons
+            .Select(w => new WeaponStateDto(
+                Name: w.Name,
+                IsPowered: w.IsPowered,
+                ReadyToFire: w.ReadyToFire,
+                ContainedInPreset: w.ContainedInPreset))
+            .ToArray();
+
+        return new WeaponsDto(
+            Settings: settings,
+            PresetIndex: weapons.PresetIndex,
+            PresetName: NonEmptyOrNull(weapons.PresetName),
+            Weapons: items,
+            DecoyCount: SumCountermeasures(weapons.Countermeasures, Countermeasures.Types.CountermeasureType.Decoy),
+            NoiseCount: SumCountermeasures(weapons.Countermeasures, Countermeasures.Types.CountermeasureType.Noise));
+    }
+
+    private static uint? SumCountermeasures(
+        Google.Protobuf.Collections.RepeatedField<Countermeasures> countermeasures,
+        Countermeasures.Types.CountermeasureType type)
+    {
+        uint total = 0;
+        var found = false;
+        foreach (var cm in countermeasures)
+        {
+            if (cm.Type == type)
+            {
+                total += cm.Amount;
+                found = true;
+            }
+        }
+
+        return found ? total : null;
+    }
+
+    private static TurretDto? MapTurret(TurretFrame? turret)
+        => turret is null ? null : new TurretDto(LightAmplification: turret.LightAmplification);
 
     private static PowerDto? MapPower(VehiclePowerState? power)
     {
@@ -232,6 +327,17 @@ public static class TelemetryFrameMapper
     {
         VehicleDoorState.Types.DoorLockState.Unlocked => "Unlocked",
         VehicleDoorState.Types.DoorLockState.Locked => "Locked",
+        _ => "Unknown"
+    };
+
+    private static string MapAnnunciatorState(VehicleAnnunciator.Types.AnnunciatorState state) => state switch
+    {
+        VehicleAnnunciator.Types.AnnunciatorState.Nominal => "Nominal",
+        VehicleAnnunciator.Types.AnnunciatorState.Off => "Off",
+        VehicleAnnunciator.Types.AnnunciatorState.MinorFlashing => "MinorFlashing",
+        VehicleAnnunciator.Types.AnnunciatorState.MinorOn => "MinorOn",
+        VehicleAnnunciator.Types.AnnunciatorState.MajorFlashing => "MajorFlashing",
+        VehicleAnnunciator.Types.AnnunciatorState.MajorOn => "MajorOn",
         _ => "Unknown"
     };
 

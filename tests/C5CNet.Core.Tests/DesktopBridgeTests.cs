@@ -1,8 +1,11 @@
 using System.Text.Json;
 using C5CNet.Core.Actions;
 using C5CNet.Core.Bridge;
+using C5CNet.Core.Catalog;
 using C5CNet.Core.Config;
 using C5CNet.Core.Diagnostics;
+using C5CNet.Core.Layout;
+using C5CNet.Core.Server;
 using C5CNet.Core.Telemetry;
 using Sc.Game.Telemetry.V1;
 using Xunit;
@@ -209,16 +212,230 @@ public sealed class DesktopBridgeTests : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(root.GetProperty("error").GetProperty("message").GetString()));
     }
 
+    [Fact]
+    public async Task GetBootstrap_IncludesPresetsCatalogAndPin()
+    {
+        const string secret = "bootstrap-secret-never-echo";
+        await using var ctx = await CreateContextAsync(initialPassphrase: secret);
+
+        var responseJson = await ctx.Bridge.HandleMessageAsync("""{"id":"b1","command":"getBootstrap"}""");
+        Assert.DoesNotContain(secret, responseJson, StringComparison.Ordinal);
+
+        using var doc = JsonDocument.Parse(responseJson);
+        var data = doc.RootElement.GetProperty("data");
+
+        Assert.Equal(8, data.GetProperty("suggestedPresets").GetArrayLength());
+        Assert.Equal(0, data.GetProperty("userPresets").GetArrayLength());
+        Assert.True(data.GetProperty("autoRoleSwitchEnabled").GetBoolean());
+        Assert.Equal(RoleModeDetector.FlightPilot, data.GetProperty("detectedRole").GetString());
+        Assert.Equal(ctx.PairingService.CurrentPin, data.GetProperty("pairingPin").GetString());
+        Assert.Equal(0, data.GetProperty("pairedClientCount").GetInt32());
+        Assert.True(data.GetProperty("fieldCatalog").GetArrayLength() > 10);
+    }
+
+    [Fact]
+    public async Task SaveExportImportResetPreset_CommandsRoundTrip()
+    {
+        await using var ctx = await CreateContextAsync();
+
+        var saveReq = JsonSerializer.Serialize(new
+        {
+            id = "pr-save",
+            command = "saveUserPreset",
+            payload = new
+            {
+                activate = true,
+                preset = new
+                {
+                    id = "custom-combat",
+                    name = "Custom Combat",
+                    roleKey = RoleModeDetector.CombatSecurityEscort,
+                    tab = "systems",
+                    widgets = new[]
+                    {
+                        new { widgetId = "systems-shields-arcs", visible = true, size = "L", order = 0 },
+                        new { widgetId = "systems-countermeasures", visible = true, size = "M", order = 1 }
+                    }
+                }
+            }
+        });
+
+        var saveJson = await ctx.Bridge.HandleMessageAsync(saveReq);
+        using (var saveDoc = JsonDocument.Parse(saveJson))
+        {
+            Assert.True(saveDoc.RootElement.GetProperty("ok").GetBoolean());
+            var data = saveDoc.RootElement.GetProperty("data");
+            Assert.Equal("custom-combat", data.GetProperty("preset").GetProperty("id").GetString());
+            Assert.Equal("custom-combat", data.GetProperty("activePresetId").GetString());
+            Assert.Single(data.GetProperty("userPresets").EnumerateArray());
+        }
+
+        var getPresetsJson = await ctx.Bridge.HandleMessageAsync("""{"id":"pr-get","command":"getPresets"}""");
+        using (var getDoc = JsonDocument.Parse(getPresetsJson))
+        {
+            Assert.True(getDoc.RootElement.GetProperty("ok").GetBoolean());
+            Assert.Single(getDoc.RootElement.GetProperty("data").GetProperty("userPresets").EnumerateArray());
+        }
+
+        var exportJson = await ctx.Bridge.HandleMessageAsync("""{"id":"pr-exp","command":"exportPresetJson","payload":{"id":"custom-combat"}}""");
+        string exportedPayload;
+        using (var expDoc = JsonDocument.Parse(exportJson))
+        {
+            Assert.True(expDoc.RootElement.GetProperty("ok").GetBoolean());
+            exportedPayload = expDoc.RootElement.GetProperty("data").GetProperty("json").GetString()!;
+        }
+        Assert.Contains("custom-combat", exportedPayload, StringComparison.Ordinal);
+
+        var deleteJson = await ctx.Bridge.HandleMessageAsync("""{"id":"pr-del","command":"deleteUserPreset","payload":{"id":"custom-combat"}}""");
+        using (var delDoc = JsonDocument.Parse(deleteJson))
+        {
+            Assert.True(delDoc.RootElement.GetProperty("ok").GetBoolean());
+            Assert.True(delDoc.RootElement.GetProperty("data").GetProperty("deleted").GetBoolean());
+            Assert.Equal(0, delDoc.RootElement.GetProperty("data").GetProperty("userPresets").GetArrayLength());
+            Assert.Null(ctx.SettingsStore.Load().ActivePresetId);
+        }
+
+        var importReq = JsonSerializer.Serialize(new
+        {
+            id = "pr-imp",
+            command = "importPresetJson",
+            payload = new { json = exportedPayload, activate = true }
+        });
+        var importJson = await ctx.Bridge.HandleMessageAsync(importReq);
+        using (var impDoc = JsonDocument.Parse(importJson))
+        {
+            Assert.True(impDoc.RootElement.GetProperty("ok").GetBoolean());
+            Assert.Equal("custom-combat", impDoc.RootElement.GetProperty("data").GetProperty("preset").GetProperty("id").GetString());
+            Assert.Equal("custom-combat", ctx.SettingsStore.Load().ActivePresetId);
+        }
+
+        var resetJson = await ctx.Bridge.HandleMessageAsync(
+            JsonSerializer.Serialize(new
+            {
+                id = "pr-rst",
+                command = "resetToSuggestedPreset",
+                payload = new { id = SuggestedPresets.FlightPilotId }
+            }));
+        using (var rstDoc = JsonDocument.Parse(resetJson))
+        {
+            Assert.True(rstDoc.RootElement.GetProperty("ok").GetBoolean());
+            var preset = rstDoc.RootElement.GetProperty("data").GetProperty("preset");
+            Assert.Equal(SuggestedPresets.FlightPilotId, preset.GetProperty("id").GetString());
+            Assert.True(preset.GetProperty("isSuggested").GetBoolean());
+        }
+
+        var setActiveJson = await ctx.Bridge.HandleMessageAsync(
+            JsonSerializer.Serialize(new
+            {
+                id = "pr-act",
+                command = "setActivePreset",
+                payload = new { presetId = SuggestedPresets.MiningId }
+            }));
+        using (var actDoc = JsonDocument.Parse(setActiveJson))
+        {
+            Assert.True(actDoc.RootElement.GetProperty("ok").GetBoolean());
+            Assert.Equal(SuggestedPresets.MiningId, ctx.SettingsStore.Load().ActivePresetId);
+        }
+    }
+
+    [Fact]
+    public async Task RotatePinAndRevokeDevices_UpdatePairingState()
+    {
+        await using var ctx = await CreateContextAsync();
+        var initialPin = ctx.PairingService.CurrentPin;
+
+        Assert.True(ctx.PairingService.TryPair(initialPin, "192.168.1.25", out var token1));
+        Assert.True(ctx.PairingService.ValidateToken(token1));
+
+        var stateJson = await ctx.Bridge.HandleMessageAsync("""{"id":"pair-1","command":"getPairingState"}""");
+        using (var stateDoc = JsonDocument.Parse(stateJson))
+        {
+            var data = stateDoc.RootElement.GetProperty("data");
+            Assert.Equal(initialPin, data.GetProperty("pairingPin").GetString());
+            Assert.Equal(1, data.GetProperty("pairedClientCount").GetInt32());
+        }
+
+        var revokeJson = await ctx.Bridge.HandleMessageAsync("""{"id":"pair-2","command":"revokePairedDevices"}""");
+        using (var revokeDoc = JsonDocument.Parse(revokeJson))
+        {
+            var data = revokeDoc.RootElement.GetProperty("data");
+            Assert.Equal(initialPin, data.GetProperty("pairingPin").GetString());
+            Assert.Equal(0, data.GetProperty("pairedClientCount").GetInt32());
+        }
+        Assert.False(ctx.PairingService.ValidateToken(token1));
+
+        Assert.True(ctx.PairingService.TryPair(initialPin, "192.168.1.26", out var token2));
+        var rotateJson = await ctx.Bridge.HandleMessageAsync("""{"id":"pair-3","command":"rotatePairingPin"}""");
+        using (var rotateDoc = JsonDocument.Parse(rotateJson))
+        {
+            var data = rotateDoc.RootElement.GetProperty("data");
+            var newPin = data.GetProperty("pairingPin").GetString();
+            Assert.NotEqual(initialPin, newPin);
+            Assert.Equal(0, data.GetProperty("pairedClientCount").GetInt32());
+        }
+        Assert.False(ctx.PairingService.ValidateToken(token2));
+    }
+
+    [Fact]
+    public async Task SetAutoRoleSwitch_PersistsToSettingsStore()
+    {
+        await using var ctx = await CreateContextAsync();
+        Assert.True(ctx.SettingsStore.Load().AutoRoleSwitchEnabled);
+
+        var offJson = await ctx.Bridge.HandleMessageAsync(
+            """{"id":"ar-1","command":"setAutoRoleSwitch","payload":{"enabled":false}}""");
+        using (var offDoc = JsonDocument.Parse(offJson))
+        {
+            Assert.True(offDoc.RootElement.GetProperty("ok").GetBoolean());
+            Assert.False(offDoc.RootElement.GetProperty("data").GetProperty("autoRoleSwitchEnabled").GetBoolean());
+        }
+        Assert.False(ctx.SettingsStore.Load().AutoRoleSwitchEnabled);
+
+        var onJson = await ctx.Bridge.HandleMessageAsync(
+            """{"id":"ar-2","command":"setAutoRoleSwitch","payload":{"enabled":true}}""");
+        using (var onDoc = JsonDocument.Parse(onJson))
+        {
+            Assert.True(onDoc.RootElement.GetProperty("ok").GetBoolean());
+            Assert.True(onDoc.RootElement.GetProperty("data").GetProperty("autoRoleSwitchEnabled").GetBoolean());
+        }
+        Assert.True(ctx.SettingsStore.Load().AutoRoleSwitchEnabled);
+    }
+
+    [Fact]
+    public async Task PasteClipboardText_ReturnsTextAndRejectsEmptyClipboard()
+    {
+        string? clip = "  My Custom HUD  ";
+        await using var ctx = await CreateContextAsync(clipboardReader: () => clip);
+
+        var okJson = await ctx.Bridge.HandleMessageAsync("""{"id":"clip-1","command":"pasteClipboardText"}""");
+        using (var okDoc = JsonDocument.Parse(okJson))
+        {
+            Assert.True(okDoc.RootElement.GetProperty("ok").GetBoolean());
+            Assert.Equal("My Custom HUD", okDoc.RootElement.GetProperty("data").GetProperty("text").GetString());
+        }
+
+        clip = "   ";
+        var emptyJson = await ctx.Bridge.HandleMessageAsync("""{"id":"clip-2","command":"pasteClipboardText"}""");
+        using (var emptyDoc = JsonDocument.Parse(emptyJson))
+        {
+            Assert.False(emptyDoc.RootElement.GetProperty("ok").GetBoolean());
+            Assert.Equal("CLIPBOARD_EMPTY", emptyDoc.RootElement.GetProperty("error").GetProperty("code").GetString());
+        }
+    }
+
     private async Task<BridgeTestContext> CreateContextAsync(
         string? initialPassphrase = null,
         int serverPort = 2942,
         Func<string?>? clipboardReader = null)
     {
         var settingsPath = Path.Combine(_tempDir, "settings.json");
+        var presetsPath = Path.Combine(_tempDir, "presets.json");
         var snapshotsDir = Path.Combine(_tempDir, "snapshots");
 
         var passphraseStore = new TestPassphraseStore(initialPassphrase);
         var settingsStore = new SettingsStore(settingsPath);
+        var presetStore = new PresetStore(presetsPath);
+        var pairingService = new LanPairingService();
         var telemetryClient = new TelemetryClient(
             passphraseStore,
             new TelemetryClientOptions { Host = "127.0.0.1", Port = serverPort });
@@ -250,10 +467,13 @@ public sealed class DesktopBridgeTests : IDisposable
             snapshotExporter,
             clipboardReader ?? (() => null),
             GetStatus,
-            SetLanAsync);
+            SetLanAsync,
+            presetStore,
+            pairingService,
+            SdkFieldCatalog.Default);
 
         await Task.CompletedTask;
-        return new BridgeTestContext(passphraseStore, settingsStore, telemetryClient, actionService, bridge);
+        return new BridgeTestContext(passphraseStore, settingsStore, presetStore, pairingService, telemetryClient, actionService, bridge);
     }
 
     private sealed class TestPassphraseStore : IPassphraseStore
@@ -283,12 +503,16 @@ public sealed class DesktopBridgeTests : IDisposable
         public BridgeTestContext(
             TestPassphraseStore passphraseStore,
             SettingsStore settingsStore,
+            PresetStore presetStore,
+            LanPairingService pairingService,
             TelemetryClient telemetryClient,
             ActionService actionService,
             DesktopBridge bridge)
         {
             PassphraseStore = passphraseStore;
             SettingsStore = settingsStore;
+            PresetStore = presetStore;
+            PairingService = pairingService;
             TelemetryClient = telemetryClient;
             ActionService = actionService;
             Bridge = bridge;
@@ -296,6 +520,8 @@ public sealed class DesktopBridgeTests : IDisposable
 
         public TestPassphraseStore PassphraseStore { get; }
         public SettingsStore SettingsStore { get; }
+        public PresetStore PresetStore { get; }
+        public LanPairingService PairingService { get; }
         public TelemetryClient TelemetryClient { get; }
         public ActionService ActionService { get; }
         public DesktopBridge Bridge { get; }

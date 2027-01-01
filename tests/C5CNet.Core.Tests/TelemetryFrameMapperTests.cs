@@ -12,12 +12,15 @@ public class TelemetryFrameMapperTests
         var raw = new TelemetryStreamResponse();
         var frame = TelemetryFrameMapper.Map(raw, DateTimeOffset.UnixEpoch);
 
+        Assert.Equal("1.1.0", frame.SchemaVersion);
         Assert.Equal(DateTimeOffset.UnixEpoch, frame.ReceivedAtUtc);
         Assert.Null(frame.Sequence);
         Assert.Null(frame.GameTimeUnixMs);
         Assert.Null(frame.Game);
         Assert.Null(frame.Diagnostics);
         Assert.Null(frame.Flight);
+        Assert.Null(frame.Weapons);
+        Assert.Null(frame.Turret);
         Assert.Null(frame.Actor);
     }
 
@@ -307,5 +310,241 @@ public class TelemetryFrameMapperTests
         Assert.NotNull(cache.Resolve(initial));
         cache.Reset();
         Assert.Null(cache.Resolve(new ActorContract { Revision = 3 }));
+    }
+
+    [Fact]
+    public void Map_PopulatesWeaponsAnnunciatorsAndTurret()
+    {
+        var raw = new TelemetryStreamResponse
+        {
+            Vehicle = new VehicleFrame
+            {
+                State = new VehicleState
+                {
+                    Name = "Aegis Gladius",
+                    ClassName = "AEGS_Gladius",
+                    Type = VehicleType.Spaceship,
+                    Annunciators = new VehicleAnnunciator
+                    {
+                        Pwr = VehicleAnnunciator.Types.AnnunciatorState.Nominal,
+                        Wpn = VehicleAnnunciator.Types.AnnunciatorState.Off,
+                        Thr = VehicleAnnunciator.Types.AnnunciatorState.MinorFlashing,
+                        Shld = VehicleAnnunciator.Types.AnnunciatorState.MinorOn,
+                        Cool = VehicleAnnunciator.Types.AnnunciatorState.MajorFlashing,
+                        Qdrv = VehicleAnnunciator.Types.AnnunciatorState.MajorOn,
+                        Radr = VehicleAnnunciator.Types.AnnunciatorState.Nominal,
+                        Prox = VehicleAnnunciator.Types.AnnunciatorState.MinorOn,
+                        Hit = VehicleAnnunciator.Types.AnnunciatorState.MajorFlashing,
+                        Misl = VehicleAnnunciator.Types.AnnunciatorState.MajorOn
+                    }
+                }
+            },
+            Weapons = new WeaponsFrame
+            {
+                PresetIndex = 1,
+                PresetName = "All Lasers",
+                Settings = new WeaponsSettings
+                {
+                    FallbackConvergenceDistance = true,
+                    MagnifiedUi = true,
+                    PrecisionLines = false,
+                    StaggeredFire = true,
+                    UseLagPips = true,
+                    UseSinglePips = false,
+                    UseFadingPips = true,
+                    GimbalsLocked = false
+                },
+                Weapons =
+                {
+                    new WeaponState
+                    {
+                        Name = "CF-337 Panther Laser Repeater",
+                        IsPowered = true,
+                        ReadyToFire = true,
+                        ContainedInPreset = true
+                    },
+                    new WeaponState
+                    {
+                        Name = "M5A Laser Cannon",
+                        IsPowered = false,
+                        ReadyToFire = false,
+                        ContainedInPreset = false
+                    }
+                },
+                Countermeasures =
+                {
+                    new Countermeasures
+                    {
+                        Type = Countermeasures.Types.CountermeasureType.Decoy,
+                        Amount = 12
+                    },
+                    new Countermeasures
+                    {
+                        Type = Countermeasures.Types.CountermeasureType.Noise,
+                        Amount = 4
+                    }
+                }
+            },
+            Turret = new TurretFrame
+            {
+                LightAmplification = true
+            }
+        };
+
+        var frame = TelemetryFrameMapper.Map(raw);
+
+        Assert.NotNull(frame.Flight?.Annunciators);
+        var ann = frame.Flight!.Annunciators!;
+        Assert.Equal("Nominal", ann.Pwr);
+        Assert.Equal("Off", ann.Wpn);
+        Assert.Equal("MinorFlashing", ann.Thr);
+        Assert.Equal("MinorOn", ann.Shld);
+        Assert.Equal("MajorFlashing", ann.Cool);
+        Assert.Equal("MajorOn", ann.Qdrv);
+        Assert.Equal("Nominal", ann.Radr);
+        Assert.Equal("MinorOn", ann.Prox);
+        Assert.Equal("MajorFlashing", ann.Hit);
+        Assert.Equal("MajorOn", ann.Misl);
+
+        Assert.NotNull(frame.Weapons);
+        var wpn = frame.Weapons!;
+        Assert.Equal(1U, wpn.PresetIndex);
+        Assert.Equal("All Lasers", wpn.PresetName);
+        Assert.NotNull(wpn.Settings);
+        Assert.True(wpn.Settings!.FallbackConvergenceDistance);
+        Assert.True(wpn.Settings.MagnifiedUi);
+        Assert.False(wpn.Settings.PrecisionLines);
+        Assert.True(wpn.Settings.StaggeredFire);
+        Assert.True(wpn.Settings.UseLagPips);
+        Assert.False(wpn.Settings.UseSinglePips);
+        Assert.True(wpn.Settings.UseFadingPips);
+        Assert.False(wpn.Settings.GimbalsLocked);
+        Assert.Equal(2, wpn.Weapons.Count);
+        Assert.Equal("CF-337 Panther Laser Repeater", wpn.Weapons[0].Name);
+        Assert.True(wpn.Weapons[0].IsPowered);
+        Assert.True(wpn.Weapons[0].ReadyToFire);
+        Assert.True(wpn.Weapons[0].ContainedInPreset);
+        Assert.False(wpn.Weapons[1].IsPowered);
+        Assert.Equal(12U, wpn.DecoyCount);
+        Assert.Equal(4U, wpn.NoiseCount);
+
+        Assert.NotNull(frame.Turret);
+        Assert.True(frame.Turret!.LightAmplification);
+    }
+
+    [Fact]
+    public void Map_LeavesAbsentWeaponsAndTurretNull()
+    {
+        var raw = new TelemetryStreamResponse
+        {
+            Vehicle = new VehicleFrame
+            {
+                State = new VehicleState
+                {
+                    Name = "Origin 300i",
+                    ClassName = "ORIG_300i",
+                    Type = VehicleType.Spaceship
+                }
+            },
+            Weapons = new WeaponsFrame
+            {
+                PresetIndex = 0,
+                PresetName = "",
+                Countermeasures =
+                {
+                    new Countermeasures
+                    {
+                        Type = Countermeasures.Types.CountermeasureType.Decoy,
+                        Amount = 8
+                    }
+                }
+            }
+        };
+
+        var frame = TelemetryFrameMapper.Map(raw);
+
+        Assert.NotNull(frame.Flight);
+        Assert.Null(frame.Flight!.Annunciators);
+        Assert.Null(frame.Flight.TransformationState);
+        Assert.Null(frame.Flight.IfcsGravityCompensation);
+        Assert.Null(frame.Flight.FlightLightAmplification);
+        Assert.Null(frame.Turret);
+
+        Assert.NotNull(frame.Weapons);
+        Assert.Null(frame.Weapons!.Settings);
+        Assert.Null(frame.Weapons.PresetName);
+        Assert.Empty(frame.Weapons.Weapons);
+        Assert.Equal(8U, frame.Weapons.DecoyCount);
+        Assert.Null(frame.Weapons.NoiseCount);
+
+        var noWeaponsFrame = TelemetryFrameMapper.Map(new TelemetryStreamResponse());
+        Assert.Null(noWeaponsFrame.Weapons);
+        Assert.Null(noWeaponsFrame.Turret);
+    }
+
+    [Fact]
+    public void Map_PreservesRemainingFlightSettings()
+    {
+        var raw = new TelemetryStreamResponse
+        {
+            Vehicle = new VehicleFrame
+            {
+                State = new VehicleState
+                {
+                    Name = "RSI Scorpius",
+                    ClassName = "RSI_Scorpius",
+                    Type = VehicleType.Spaceship,
+                    Flight = new VehicleFlight
+                    {
+                        State = new VehicleFlightState
+                        {
+                            IsLanded = false,
+                            Transformation = VehicleComponentDeploymentState.Deployed
+                        },
+                        Settings = new VehicleFlightSettings
+                        {
+                            IfcsGravityCompensation = new Availability { Enabled = true, Active = true },
+                            IfcsProximityAssist = new Availability { Enabled = true, Active = false },
+                            IfcsProximityAssistLanding = new Availability { Enabled = false, Active = false },
+                            IfcsStability = new Availability { Enabled = true, Active = true },
+                            IfcsCore = new Availability { Enabled = true, Active = true },
+                            IfcsWindCompensation = new Availability { Enabled = true, Active = false },
+                            IfcsCommandBehaviour = new Availability { Enabled = false, Active = false },
+                            IfcsSpacebreakEnablesBoost = true,
+                            AdvancedHudEnabledScm = true,
+                            AdvancedHudEnabledNav = false,
+                            AdvancedHudLabels = true,
+                            CoursePrediction = true,
+                            IfcsGSafeDisabledByBoost = true,
+                            FlightLightAmplification = true
+                        }
+                    }
+                }
+            }
+        };
+
+        var frame = TelemetryFrameMapper.Map(raw);
+        var flight = frame.Flight;
+        Assert.NotNull(flight);
+        Assert.Equal("Deployed", flight!.TransformationState);
+
+        Assert.True(flight.IfcsGravityCompensation!.Enabled);
+        Assert.True(flight.IfcsGravityCompensation.Active);
+        Assert.True(flight.IfcsProximityAssist!.Enabled);
+        Assert.False(flight.IfcsProximityAssist.Active);
+        Assert.False(flight.IfcsProximityAssistLanding!.Enabled);
+        Assert.True(flight.IfcsStability!.Active);
+        Assert.True(flight.IfcsCore!.Active);
+        Assert.True(flight.IfcsWindCompensation!.Enabled);
+        Assert.False(flight.IfcsWindCompensation.Active);
+        Assert.False(flight.IfcsCommandBehaviour!.Enabled);
+
+        Assert.True(flight.IfcsSpacebreakEnablesBoost);
+        Assert.True(flight.AdvancedHudEnabledScm);
+        Assert.False(flight.AdvancedHudEnabledNav);
+        Assert.True(flight.AdvancedHudLabels);
+        Assert.True(flight.CoursePrediction);
+        Assert.True(flight.IfcsGSafeDisabledByBoost);
+        Assert.True(flight.FlightLightAmplification);
     }
 }

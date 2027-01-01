@@ -3,7 +3,7 @@
 **One screen to see everything. Zero alt-tabs. Zero profile hijacking.**  
 An open, modular, free & non-commercial Star Citizen companion platform built for pilots, crews, and orgs—powered strictly by Star Citizen's official Telemetry API (`127.0.0.1:2942`, passphrase-protected), read-only local files, `/showlocation` coordinates, and passive USB input.
 
-> **Status:** `v0.1 VERIFIED` *(Core gRPC bridge, DPAPI passphrase, zero-focus WinForms + WebView2 host, read-only LAN QR dashboard, **Flight** & **On Foot** tabs, and dynamic §4 actions complete; `101/101` offline tests + live Star Citizen Alpha 5.0 smoke test passing — see [`TASK-INDEX.md`](docs/03-dev-specs/TASK-INDEX.md))*  
+> **Status:** `v0.1 VERIFIED` · **`v0.2` Ready for Live Smoke Test (`T-02.13`)** *(Core gRPC bridge, extended `FLT-04`/`FLT-05`/`FLT-07` hero HUDs, holdable §4 actions, static Stream Deck HTTP API, 6-digit PIN LAN pairing, snap-grid layout presets & pop-outs, and `AUTH REQUIRED` inline banner complete; `155/155` offline tests + Release publish passing — see [`TASK-INDEX.md`](docs/03-dev-specs/TASK-INDEX.md))*  
 > **SC Baseline:** Star Citizen Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` (exact SHA in [`PIN.md`](third_party/starcitizen-sdk/PIN.md))  
 > **Operating Mode:** Single Operator — AI-Agent Development (**Claude Code CLI** & **Gemini Antigravity**)
 
@@ -38,21 +38,21 @@ An open, modular, free & non-commercial Star Citizen companion platform built fo
 
 ---
 
-## Build, Test & Publish (`v0.1`)
+## Build, Test & Publish (`v0.2`)
 
 Requires the **.NET 8 SDK** (pinned in [`global.json`](global.json)) and **Microsoft Edge WebView2 Runtime** on Windows 10/11:
 
 ```powershell
-dotnet build C5CNet.sln -c Release -m:1
-dotnet test C5CNet.sln -c Release --no-build
+dotnet build C5CNet.sln -c Release --no-restore -m:1
+dotnet test tests/C5CNet.Core.Tests/C5CNet.Core.Tests.csproj -c Release --no-build
 dotnet publish src/C5CNet.Host/C5CNet.Host.csproj -c Release --no-restore -m:1
 ```
 
 ---
 
 ## Current Roadmap Snapshot
-1. **Completed (`v0.1`):** [`MOD-01-TELEMETRY-CORE.md`](docs/03-dev-specs/specs/MOD-01-TELEMETRY-CORE.md) and [`MOD-02-HOST-SHELL-WEBUI.md`](docs/03-dev-specs/specs/MOD-02-HOST-SHELL-WEBUI.md) verified both offline (`101/101` tests) and live against Star Citizen Alpha 5.0 (Flight, On Foot, dynamic §4 actions, read-only LAN QR, redacted snapshots).
-2. **Next (`v0.2`):** Author [`tasks/v0.2-TASKS.md`](docs/03-dev-specs/TASK-INDEX.md) (holdable actions, static Stream Deck HTTP, layout editor & presets, plus `AUTH REQUIRED` inline feedback polish). Dedicated UI/UX visual polish & optional org feedback run after core tech (`v0.8`).
+1. **Completed (`v0.1` + `v0.2` Code Complete):** [`MOD-01`](docs/03-dev-specs/specs/MOD-01-TELEMETRY-CORE.md), [`MOD-02`](docs/03-dev-specs/specs/MOD-02-HOST-SHELL-WEBUI.md), [`MOD-03`](docs/03-dev-specs/specs/MOD-03-ACTION-DISCOVERY.md), and [`MOD-04`](docs/03-dev-specs/specs/MOD-04-STREAMDECK-LAYOUTS.md) (`T-02.1`–`T-02.12b`) verified offline (`155/155` tests, `0` warnings, Release publish green; awaiting `T-02.13` 10-min live Star Citizen verification).
+2. **Next (`v0.3` Planned — Unlocks after `T-02.13`):** [`MOD-03`](docs/03-dev-specs/specs/MOD-03-ACTION-DISCOVERY.md) & [`ROADMAP-MILESTONES.md`](docs/03-dev-specs/ROADMAP-MILESTONES.md) (`/showlocation` anchor + Satnav, POIs, aUEC/hr ledger, event timers). Dedicated UI/UX visual polish & optional org feedback run after core tech (`v0.8`).
 3. **Full Sequence (`v0.1 → v0.8`):** See [`docs/03-dev-specs/ROADMAP-MILESTONES.md`](docs/03-dev-specs/ROADMAP-MILESTONES.md).
 
 ---

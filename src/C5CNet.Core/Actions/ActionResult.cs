@@ -2,14 +2,18 @@ namespace C5CNet.Core.Actions;
 
 /// <summary>
 /// Identifies the input source for an action trigger request (§4 compliance guard).
-/// Only <see cref="DirectUserClick"/> is permitted to invoke <c>TriggerGameAction</c>.
+/// Only direct, single human inputs (<see cref="DirectUserClick"/>,
+/// <see cref="StreamDeckPress"/>, and <see cref="PairedLanTap"/>) are permitted
+/// to invoke <c>TriggerGameAction</c>.
 /// </summary>
 public enum ActionOrigin
 {
     Unknown = 0,
     DirectUserClick = 1,
     AutomatedLoop = 2,
-    BackgroundTimer = 3
+    BackgroundTimer = 3,
+    StreamDeckPress = 4,
+    PairedLanTap = 5
 }
 
 /// <summary>
@@ -40,3 +44,19 @@ public sealed record ActionResult(
 {
     public bool Succeeded => Status == ActionStatus.Ok;
 }
+
+/// <summary>
+/// A discovered action paired with any matching <c>SdkFieldCatalog</c> toggle field IDs.
+/// </summary>
+public sealed record GroupedActionItem(
+    string ActionName,
+    string Category,
+    bool Holdable,
+    IReadOnlyList<string> ToggleFieldIds);
+
+/// <summary>
+/// Discovered actions grouped by their Star Citizen category.
+/// </summary>
+public sealed record ActionCategoryGroup(
+    string Category,
+    IReadOnlyList<GroupedActionItem> Actions);

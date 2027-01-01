@@ -20,4 +20,6 @@ public sealed record AppSettings
     public int LanPort { get; init; } = DefaultLanPort;
     public bool LanEnabled { get; init; }
     public WindowBounds? WindowBounds { get; init; }
+    public bool AutoRoleSwitchEnabled { get; init; } = true;
+    public string? ActivePresetId { get; init; }
 }

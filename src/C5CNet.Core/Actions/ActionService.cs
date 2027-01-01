@@ -1,3 +1,4 @@
+using C5CNet.Core.Catalog;
 using C5CNet.Core.Telemetry;
 using Grpc.Core;
 using Sc.Game.Telemetry.V1;
@@ -6,23 +7,33 @@ namespace C5CNet.Core.Actions;
 
 /// <summary>
 /// Discovers allowed Star Citizen actions dynamically via <c>ListTriggerableActions</c>
-/// and executes single, explicit user clicks via <c>TriggerGameAction</c> (§4 compliant).
+/// and executes single, explicit human inputs via <c>TriggerGameAction</c> (§4 compliant).
 /// </summary>
 public sealed class ActionService : IDisposable
 {
+    public const uint MinHoldMs = 1;
     public const uint MaxHoldMs = 10_000;
 
     private readonly TelemetryClient _telemetryClient;
+    private readonly SdkFieldCatalog _fieldCatalog;
     private readonly object _gate = new();
     private readonly Dictionary<string, ActionDescriptor> _actionsByName = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _activeHolds = new(StringComparer.Ordinal);
     private IReadOnlyList<ActionDescriptor> _cachedActions = Array.Empty<ActionDescriptor>();
     private string? _lastRefreshError;
     private bool _disposed;
 
     public ActionService(TelemetryClient telemetryClient)
+        : this(telemetryClient, SdkFieldCatalog.Default)
+    {
+    }
+
+    public ActionService(TelemetryClient telemetryClient, SdkFieldCatalog fieldCatalog)
     {
         ArgumentNullException.ThrowIfNull(telemetryClient);
+        ArgumentNullException.ThrowIfNull(fieldCatalog);
         _telemetryClient = telemetryClient;
+        _fieldCatalog = fieldCatalog;
         _telemetryClient.StateChanged += OnTelemetryStateChanged;
     }
 
@@ -46,6 +57,40 @@ public sealed class ActionService : IDisposable
                 return _lastRefreshError;
             }
         }
+    }
+
+    public IReadOnlyList<ActionCategoryGroup> GetGroupedActions()
+    {
+        ActionDescriptor[] snapshot;
+        lock (_gate)
+        {
+            if (_disposed || _cachedActions.Count == 0)
+            {
+                return Array.Empty<ActionCategoryGroup>();
+            }
+
+            snapshot = _cachedActions.ToArray();
+        }
+
+        return snapshot
+            .GroupBy(
+                a => string.IsNullOrWhiteSpace(a.Category) ? "Uncategorized" : a.Category.Trim(),
+                StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new ActionCategoryGroup(
+                Category: g.Key,
+                Actions: g
+                    .OrderBy(a => a.ActionName, StringComparer.OrdinalIgnoreCase)
+                    .Select(a => new GroupedActionItem(
+                        a.ActionName,
+                        g.Key,
+                        a.Holdable,
+                        _fieldCatalog
+                            .GetByToggleAction(a.ActionName)
+                            .Select(d => d.Id)
+                            .ToArray()))
+                    .ToArray()))
+            .ToArray();
     }
 
     public async Task<IReadOnlyList<ActionDescriptor>> RefreshActionsAsync(CancellationToken cancellationToken = default)
@@ -131,12 +176,12 @@ public sealed class ActionService : IDisposable
 
         var safeActionId = actionId ?? string.Empty;
 
-        if (origin != ActionOrigin.DirectUserClick)
+        if (!IsDirectHumanOrigin(origin))
         {
             return new ActionResult(
                 ActionStatus.RejectedOrigin,
                 safeActionId,
-                "TriggerGameAction requires a direct, single user click.");
+                "TriggerGameAction requires a direct, single human input.");
         }
 
         if (_telemetryClient.State == ConnectionState.AuthFailed)
@@ -187,18 +232,35 @@ public sealed class ActionService : IDisposable
                 "No telemetry passphrase is configured.");
         }
 
-        var request = new TriggerGameActionRequest
+        var isHoldCall = holdMs is > 0;
+        lock (_gate)
         {
-            ActionName = descriptor.ActionName
-        };
+            if (_activeHolds.Contains(descriptor.ActionName))
+            {
+                return new ActionResult(
+                    ActionStatus.RateLimited,
+                    descriptor.ActionName,
+                    "An active hold for this action is already in progress.");
+            }
 
-        if (holdMs is > 0)
-        {
-            request.HoldMs = Math.Min(holdMs.Value, MaxHoldMs);
+            if (isHoldCall)
+            {
+                _activeHolds.Add(descriptor.ActionName);
+            }
         }
 
         try
         {
+            var request = new TriggerGameActionRequest
+            {
+                ActionName = descriptor.ActionName
+            };
+
+            if (isHoldCall)
+            {
+                request.HoldMs = Math.Clamp(holdMs!.Value, MinHoldMs, MaxHoldMs);
+            }
+
             var response = await _telemetryClient.GrpcClient
                 .TriggerGameActionAsync(request, headers, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
@@ -229,6 +291,16 @@ public sealed class ActionService : IDisposable
         catch (RpcException ex)
         {
             return new ActionResult(ActionStatus.Failed, descriptor.ActionName, ex.Status.StatusCode.ToString());
+        }
+        finally
+        {
+            if (isHoldCall)
+            {
+                lock (_gate)
+                {
+                    _activeHolds.Remove(descriptor.ActionName);
+                }
+            }
         }
     }
 
@@ -263,6 +335,11 @@ public sealed class ActionService : IDisposable
             ClearCache();
         }
     }
+
+    private static bool IsDirectHumanOrigin(ActionOrigin origin) => origin is
+        ActionOrigin.DirectUserClick or
+        ActionOrigin.StreamDeckPress or
+        ActionOrigin.PairedLanTap;
 
     private static ActionStatus MapStatus(TriggerGameActionStatus status) => status switch
     {

@@ -1,8 +1,11 @@
 using System.Diagnostics;
+using System.Text.Json;
 using C5CNet.Core.Actions;
 using C5CNet.Core.Bridge;
+using C5CNet.Core.Catalog;
 using C5CNet.Core.Config;
 using C5CNet.Core.Diagnostics;
+using C5CNet.Core.Layout;
 using C5CNet.Core.Server;
 using C5CNet.Core.Shell;
 using C5CNet.Core.Telemetry;
@@ -60,6 +63,9 @@ public sealed class MainForm : Form
     private readonly DiagnosticsBuffer _diagnosticsBuffer;
     private readonly SnapshotExporter _snapshotExporter;
     private readonly TelemetryClient _telemetryClient;
+    private readonly SdkFieldCatalog _fieldCatalog;
+    private readonly PresetStore _presetStore;
+    private readonly LanPairingService _pairingService;
     private readonly ActionService _actionService;
     private readonly DesktopBridge _desktopBridge;
     private readonly string _webViewUserDataFolder;
@@ -70,6 +76,7 @@ public sealed class MainForm : Form
     private LocalWebServer? _webServer;
     private string? _lanBindAddress;
     private Task? _framePumpTask;
+    private int _actionRefreshInFlight;
 
     public MainForm(
         SettingsStore settingsStore,
@@ -99,7 +106,10 @@ public sealed class MainForm : Form
             Port = initialSettings.Port
         });
         _telemetryClient.StateChanged += OnTelemetryStateChanged;
-        _actionService = new ActionService(_telemetryClient);
+        _fieldCatalog = SdkFieldCatalog.Default;
+        _presetStore = new PresetStore(Path.Combine(dataDir, "presets.json"));
+        _pairingService = new LanPairingService();
+        _actionService = new ActionService(_telemetryClient, _fieldCatalog);
         _desktopBridge = new DesktopBridge(
             _passphraseStore,
             _settingsStore,
@@ -109,7 +119,10 @@ public sealed class MainForm : Form
             _snapshotExporter,
             ReadClipboardText,
             GetLanStatus,
-            SetLanEnabledAsync);
+            SetLanEnabledAsync,
+            _presetStore,
+            _pairingService,
+            _fieldCatalog);
 
         Text = "C5CNet";
         StartPosition = FormStartPosition.Manual;
@@ -175,6 +188,8 @@ public sealed class MainForm : Form
             _telemetryClient.DisposeAsync().AsTask().GetAwaiter().GetResult();
             if (_webServer is not null)
             {
+                _webServer.OnUiPageRequested -= OnWebServerUiPageRequested;
+                _webServer.OnPairingChanged -= OnWebServerPairingChanged;
                 _webServer.DisposeAsync().AsTask().GetAwaiter().GetResult();
                 _webServer = null;
             }
@@ -257,6 +272,38 @@ public sealed class MainForm : Form
     private void OnTelemetryStateChanged(object? sender, ConnectionState state)
     {
         _webServer?.NotifyStateChanged();
+        if (state == ConnectionState.ConnectedLive &&
+            Interlocked.CompareExchange(ref _actionRefreshInFlight, 1, 0) == 0)
+        {
+            _ = RefreshActionsOnLiveAsync();
+        }
+    }
+
+    private async Task RefreshActionsOnLiveAsync()
+    {
+        try
+        {
+            var actions = await _actionService.RefreshActionsAsync(_shutdownCts.Token).ConfigureAwait(false);
+            PostWebViewMessage(new
+            {
+                type = "actionsUpdated",
+                actions,
+                actionsRefreshError = _actionService.LastRefreshError
+            });
+            _webServer?.NotifyStateChanged();
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected on shutdown.
+        }
+        catch (Exception)
+        {
+            // Keep telemetry loop resilient if action refresh fails cleanly.
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _actionRefreshInFlight, 0);
+        }
     }
 
     private async Task InitializeWebViewAsync()
@@ -343,11 +390,13 @@ public sealed class MainForm : Form
             _ => "DISCONNECTED"
         };
 
+        var frame = _telemetryClient.LatestFrame;
         return new LocalServerStateDto(
             ConnectionState: badge,
             StatusDetail: _telemetryClient.LastError,
-            Frame: _telemetryClient.LatestFrame,
-            ServerTimeUtc: DateTimeOffset.UtcNow);
+            Frame: frame,
+            ServerTimeUtc: DateTimeOffset.UtcNow,
+            DetectedRole: RoleModeDetector.Detect(frame));
     }
 
     private LanStatusInfo GetLanStatus()
@@ -396,6 +445,8 @@ public sealed class MainForm : Form
         {
             if (_webServer is not null)
             {
+                _webServer.OnUiPageRequested -= OnWebServerUiPageRequested;
+                _webServer.OnPairingChanged -= OnWebServerPairingChanged;
                 await _webServer.DisposeAsync().ConfigureAwait(false);
                 _webServer = null;
             }
@@ -411,13 +462,80 @@ public sealed class MainForm : Form
                 LanBindAddress = _lanBindAddress
             };
 
-            var server = new LocalWebServer(options, BuildServerState);
+            var server = new LocalWebServer(
+                options,
+                BuildServerState,
+                actionService: _actionService,
+                pairingService: _pairingService,
+                fieldCatalog: _fieldCatalog);
+            server.OnUiPageRequested += OnWebServerUiPageRequested;
+            server.OnPairingChanged += OnWebServerPairingChanged;
             await server.StartAsync(cancellationToken).ConfigureAwait(false);
             _webServer = server;
         }
         finally
         {
             _serverGate.Release();
+        }
+    }
+
+    private void OnWebServerPairingChanged(int pairedClientCount)
+    {
+        PostWebViewMessage(new
+        {
+            type = "pairingChanged",
+            pairedClientCount
+        });
+    }
+
+    private void OnWebServerUiPageRequested(UiPageRequest request)
+    {
+        PostWebViewMessage(new
+        {
+            type = "uiPage",
+            tab = request.Tab,
+            presetId = request.PresetId
+        });
+    }
+
+    private void PostWebViewMessage(object payload)
+    {
+        if (IsDisposed || !IsHandleCreated)
+        {
+            return;
+        }
+
+        var eventJson = JsonSerializer.Serialize(payload, new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        });
+
+        void PostToWebView()
+        {
+            if (!IsDisposed && _webView.CoreWebView2 is not null)
+            {
+                _webView.CoreWebView2.PostWebMessageAsJson(eventJson);
+            }
+        }
+
+        try
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke(PostToWebView);
+            }
+            else
+            {
+                PostToWebView();
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // Expected during form shutdown.
+        }
+        catch (InvalidOperationException)
+        {
+            // Window handle not created or already destroyed.
         }
     }
 

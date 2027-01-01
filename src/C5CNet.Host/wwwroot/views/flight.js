@@ -1,105 +1,81 @@
-function fmt(val, suffix = "", digits = 1) {
-  if (val === null || val === undefined || val === "") {
-    return { text: "N/A", cls: "na" };
-  }
-  if (typeof val === "number") {
-    return { text: `${Number.isInteger(val) ? val : val.toFixed(digits)}${suffix}`, cls: "" };
-  }
-  return { text: `${val}${suffix}`, cls: "" };
-}
+import {
+  createAnnunciatorPill,
+  createBarGauge,
+  createNumberCard,
+  createShieldArcsWidget,
+  createStatusBadge,
+  patchShieldArcs,
+  renderActionDeck
+} from "/widgets.js";
+import { applySnapGridLayout, buildCard } from "/views/layout-editor.js";
 
-function fmtBool(val, trueLabel = "ON", falseLabel = "OFF") {
-  if (val === null || val === undefined) return { text: "N/A", cls: "na" };
-  return { text: val ? trueLabel : falseLabel, cls: "" };
-}
+function buildFlightSkeleton(cardsHost) {
+  const shipCard = buildCard("Ship & Survivability (FLT-04)", [
+    createShieldArcsWidget(),
+    createNumberCard({ id: "ship_name", label: "Ship", cadence: "slow" }),
+    createNumberCard({ id: "class_name", label: "Class", cadence: "slow" }),
+    createStatusBadge({ id: "master_mode", label: "Master Mode", cadence: "fast" }),
+    createBarGauge({ id: "hull_health", label: "Hull Health", cadence: "fast" }),
+    createStatusBadge({ id: "doors_open", label: "Doors", cadence: "fast" }),
+    createStatusBadge({ id: "doors_lock", label: "Door Locks", cadence: "fast" })
+  ], "widget-stack", "flight-shields-hull", "M");
 
-function fmtAvail(avail) {
-  if (!avail) return { text: "N/A", cls: "na" };
-  return { text: `${avail.active ? "ACTIVE" : "STANDBY"} (${avail.enabled ? "EN" : "DIS"})`, cls: "" };
-}
+  const kinematicsCard = buildCard("Kinematics & Fuel", [
+    createNumberCard({ id: "speed", label: "Speed", cadence: "fast" }),
+    createNumberCard({ id: "altitude", label: "Altitude (ASL)", cadence: "fast" }),
+    createNumberCard({ id: "radar_alt", label: "Radar Altitude", cadence: "fast" }),
+    createNumberCard({ id: "v_speed", label: "Vertical Speed", cadence: "fast" }),
+    createNumberCard({ id: "heading", label: "Heading", cadence: "fast" }),
+    createNumberCard({ id: "g_meter", label: "G-Load", cadence: "fast" }),
+    createBarGauge({ id: "boost_reserves", label: "Boost Reserves", cadence: "fast" }),
+    createBarGauge({ id: "hydrogen_fuel", label: "Hydrogen Fuel", cadence: "fast" }),
+    createBarGauge({ id: "quantum_fuel", label: "Quantum Fuel", cadence: "fast" })
+  ], "widget-stack", "flight-attitude-bar", "L");
 
-function placeholderRow(label) {
-  return `<span class="kv-key">${escapeHtml(label)}</span><span class="kv-val placeholder">PLACEHOLDER</span>`;
-}
+  const systemsCard = buildCard("Flight Systems & Quantum", [
+    createStatusBadge({ id: "gear", label: "Gear", cadence: "fast" }),
+    createStatusBadge({ id: "vtol", label: "VTOL", cadence: "fast" }),
+    createStatusBadge({ id: "lights", label: "Lights", cadence: "fast" }),
+    createStatusBadge({ id: "landed", label: "Landed", cadence: "fast" }),
+    createStatusBadge({ id: "coupled", label: "Coupled", cadence: "fast" }),
+    createStatusBadge({ id: "cruise", label: "Cruise", cadence: "fast" }),
+    createStatusBadge({ id: "speed_limiter", label: "Speed Limiter", cadence: "fast" }),
+    createStatusBadge({ id: "gsafe", label: "G-Safe", cadence: "fast" }),
+    createStatusBadge({ id: "qt_state", label: "QT State", cadence: "fast" }),
+    createNumberCard({ id: "qt_dest", label: "QT Destination", cadence: "fast" }),
+    createNumberCard({ id: "qt_eta", label: "QT ETA", cadence: "fast" })
+  ], "widget-stack", "flight-ifcs-toggles", "M");
 
-function row(label, formatted) {
-  return `<span class="kv-key">${escapeHtml(label)}</span><span class="kv-val ${formatted.cls}">${escapeHtml(formatted.text)}</span>`;
-}
+  const powerAndWeaponsCard = buildCard("Power, Weapons & Gaps (FLT-05)", [
+    createStatusBadge({ id: "pwr_powerplants", label: "Powerplants", cadence: "fast" }),
+    createStatusBadge({ id: "pwr_engines", label: "Engines", cadence: "fast" }),
+    createStatusBadge({ id: "pwr_weapons", label: "Weapons", cadence: "fast" }),
+    createStatusBadge({ id: "pwr_shields", label: "Shields", cadence: "fast" }),
+    createStatusBadge({ id: "wpn_preset_name", label: "Weapon Preset", cadence: "fast" }),
+    createNumberCard({ id: "wpn_ready_count", label: "Weapons Ready", cadence: "fast" }),
+    createNumberCard({ id: "wpn_decoys", label: "Decoy Charges", cadence: "fast" }),
+    createNumberCard({ id: "wpn_noise", label: "Noise Charges", cadence: "fast" }),
+    createNumberCard({ id: "_gap_sig", label: "EM / IR / CS Signatures", kind: "placeholder", placeholderText: "N/A (Not in SDK)", cadence: "slow" }),
+    createNumberCard({ id: "_gap_ammo", label: "Weapon Ammo / Heat", kind: "placeholder", placeholderText: "N/A (Not in SDK)", cadence: "slow" })
+  ], "widget-stack", "flight-fuel-propulsion", "M");
 
-function escapeHtml(text) {
-  return String(text)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+  const annRow = buildCard("Cockpit Annunciators (FLT-07)", [
+    createAnnunciatorPill({ id: "ann_pwr", shortLabel: "PWR", cadence: "fast" }),
+    createAnnunciatorPill({ id: "ann_wpn", shortLabel: "WPN", cadence: "fast" }),
+    createAnnunciatorPill({ id: "ann_thr", shortLabel: "THR", cadence: "fast" }),
+    createAnnunciatorPill({ id: "ann_shld", shortLabel: "SHLD", cadence: "fast" }),
+    createAnnunciatorPill({ id: "ann_cool", shortLabel: "COOL", cadence: "fast" }),
+    createAnnunciatorPill({ id: "ann_qdrv", shortLabel: "QDRV", cadence: "fast" }),
+    createAnnunciatorPill({ id: "ann_radr", shortLabel: "RADR", cadence: "fast" }),
+    createAnnunciatorPill({ id: "ann_prox", shortLabel: "PROX", cadence: "fast" }),
+    createAnnunciatorPill({ id: "ann_hit", shortLabel: "HIT", cadence: "fast" }),
+    createAnnunciatorPill({ id: "ann_misl", shortLabel: "MISL", cadence: "fast" })
+  ], "annunciator-grid", "flight-annunciators", "L");
+
+  cardsHost.append(shipCard, kinematicsCard, systemsCard, powerAndWeaponsCard, annRow);
 }
 
 export function renderFlightView(container, frame, deps) {
-  const f = frame?.flight || null;
-  const p = f?.power || null;
-
-  const hullCard = `
-    <div class="card">
-      <h2 class="card-title">Ship &amp; Survivability</h2>
-      <div class="kv-list">
-        ${row("Ship", fmt(f?.shipName))}
-        ${row("Class", fmt(f?.className))}
-        ${row("Manufacturer", fmt(f?.manufacturer))}
-        ${row("Type", fmt(f?.vehicleType))}
-        ${row("Master Mode", fmt(f?.masterMode))}
-        ${row("Hull Health", fmt(f?.hullHealth !== null && f?.hullHealth !== undefined ? f.hullHealth * 100 : null, "%", 0))}
-        ${row("Shield Level", fmt(f?.shieldLevel !== null && f?.shieldLevel !== undefined ? f.shieldLevel * 100 : null, "%", 0))}
-      </div>
-    </div>`;
-
-  const flightCard = `
-    <div class="card">
-      <h2 class="card-title">Kinematics &amp; Fuel</h2>
-      <div class="kv-list">
-        ${row("Speed", fmt(f?.speedMps, " m/s", 0))}
-        ${row("Altitude (ASL)", fmt(f?.altitudeM, " m", 0))}
-        ${row("Radar Altitude", fmt(f?.radarAltitudeM, " m", 0))}
-        ${row("Vertical Speed", fmt(f?.verticalSpeedMps, " m/s", 1))}
-        ${row("Heading", fmt(f?.headingDeg, "°", 0))}
-        ${row("G-Load", fmt(f?.gMeter?.current, " G", 2))}
-        ${row("Hydrogen Fuel", fmt(f?.hydrogenFuel !== null && f?.hydrogenFuel !== undefined ? f.hydrogenFuel * 100 : null, "%", 0))}
-        ${row("Quantum Fuel", fmt(f?.quantumFuel !== null && f?.quantumFuel !== undefined ? f.quantumFuel * 100 : null, "%", 0))}
-      </div>
-    </div>`;
-
-  const systemsCard = `
-    <div class="card">
-      <h2 class="card-title">Flight Systems &amp; Quantum</h2>
-      <div class="kv-list">
-        ${row("Gear", fmt(f?.gearState))}
-        ${row("VTOL", fmt(f?.vtolState))}
-        ${row("Lights", fmtBool(f?.lightsEnabled))}
-        ${row("Landed", fmtBool(f?.isLanded, "YES", "NO"))}
-        ${row("Coupled", fmtAvail(f?.coupled))}
-        ${row("Cruise", fmtAvail(f?.cruiseMode))}
-        ${row("Speed Limiter", fmtAvail(f?.speedLimiter))}
-        ${row("QT State", fmt(f?.quantumState))}
-        ${row("QT Destination", fmt(f?.quantumDestination))}
-        ${row("QT ETA", fmt(f?.quantumEtaSeconds, " s", 0))}
-      </div>
-    </div>`;
-
-  const powerAndGapsCard = `
-    <div class="card">
-      <h2 class="card-title">Power &amp; Alpha 5.0 Unexposed Slots</h2>
-      <div class="kv-list">
-        ${row("Powerplants", fmtBool(p?.powerplants))}
-        ${row("Engines", fmtBool(p?.engines))}
-        ${row("Weapons", fmtBool(p?.weapons))}
-        ${row("Shields", fmtBool(p?.shieldGenerators))}
-        ${placeholderRow("Pitch / Roll Attitude")}
-        ${placeholderRow("Weapon Ammo / Heat")}
-        ${placeholderRow("Cargo SCU Manifest")}
-        ${placeholderRow("Component Wear %")}
-        ${placeholderRow("Exact World (X, Y, Z)")}
-      </div>
-    </div>`;
-
   let cardsHost = container.querySelector(".telemetry-cards");
   let actionsHost = container.querySelector(".actions-host");
 
@@ -107,41 +83,21 @@ export function renderFlightView(container, frame, deps) {
     container.innerHTML = `<div class="grid telemetry-cards"></div><div class="grid actions-host" style="margin-top:12px;"></div>`;
     cardsHost = container.querySelector(".telemetry-cards");
     actionsHost = container.querySelector(".actions-host");
+    buildFlightSkeleton(cardsHost);
+    container.dataset.needsInitialPatch = "1";
   }
 
-  cardsHost.innerHTML = `${hullCard}${flightCard}${systemsCard}${powerAndGapsCard}`;
+  const forceSlow = Boolean(deps.forceSlow || container.dataset.needsInitialPatch === "1");
+  delete container.dataset.needsInitialPatch;
 
-  if (deps.isDesktop) {
-    const actionsKey = JSON.stringify([deps.actionsStatus || "", deps.actions.map((a) => [a.actionName, a.holdable])]);
-    if (actionsHost.dataset.actionsKey !== actionsKey) {
-      actionsHost.dataset.actionsKey = actionsKey;
-      const emptyHint = deps.actionsStatus
-        ? escapeHtml(deps.actionsStatus)
-        : "No live actions cached. Connect to Star Citizen and click Refresh Actions.";
-      const buttonsHtml = deps.actions.length > 0
-        ? deps.actions.map((a) =>
-            `<button class="action-btn" type="button" data-action="${escapeHtml(a.actionName)}" data-holdable="${a.holdable ? "1" : "0"}">${escapeHtml(a.actionName)}</button>`
-          ).join("")
-        : `<span class="hint">${emptyHint}</span>`;
+  if (deps.patcher) {
+    deps.patcher.patch(cardsHost, frame, deps.catalogMap, { forceSlow });
+  }
+  patchShieldArcs(cardsHost.querySelector(".shield-arcs-box"), frame);
 
-      actionsHost.innerHTML = `
-        <div class="card">
-          <h2 class="card-title">Desktop Actions (Dynamic §4 List)</h2>
-          <div class="action-row">
-            <button id="btn-refresh-actions-flight" class="btn btn-secondary" type="button">Refresh Actions</button>
-          </div>
-          <div class="actions-grid">${buttonsHtml}</div>
-        </div>`;
+  renderActionDeck(actionsHost, { ...deps, actionWidgetId: "flight-actions" });
 
-      actionsHost.querySelector("#btn-refresh-actions-flight")?.addEventListener("click", deps.onRefreshActions);
-      actionsHost.querySelectorAll(".action-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          deps.onTriggerAction(btn.dataset.action, btn.dataset.holdable === "1");
-        });
-      });
-    }
-  } else {
-    actionsHost.innerHTML = "";
-    delete actionsHost.dataset.actionsKey;
+  if (deps.layoutOptions) {
+    applySnapGridLayout(container, "flight", deps.layoutOptions);
   }
 }

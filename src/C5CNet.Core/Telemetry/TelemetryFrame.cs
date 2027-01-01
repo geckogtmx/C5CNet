@@ -7,7 +7,7 @@ namespace C5CNet.Core.Telemetry;
 /// </summary>
 public sealed record TelemetryFrame
 {
-    public const string CurrentSchemaVersion = "1.0.0";
+    public const string CurrentSchemaVersion = "1.1.0";
     public const string PinnedPatchStamp = "Alpha 5.0 (sc-5.0.5)";
 
     public string SchemaVersion { get; init; } = CurrentSchemaVersion;
@@ -19,6 +19,8 @@ public sealed record TelemetryFrame
     public GameSessionDto? Game { get; init; }
     public DiagnosticsDto? Diagnostics { get; init; }
     public FlightDto? Flight { get; init; }
+    public WeaponsDto? Weapons { get; init; }
+    public TurretDto? Turret { get; init; }
     public ActorDto? Actor { get; init; }
 }
 
@@ -80,7 +82,62 @@ public sealed record FlightDto(
     string? QuantumDestination,
     float? QuantumEtaSeconds,
     double? QuantumRemainingDistanceM,
-    PowerDto? Power);
+    PowerDto? Power,
+    AnnunciatorsDto? Annunciators = null,
+    string? TransformationState = null,
+    AvailabilityDto? IfcsGravityCompensation = null,
+    AvailabilityDto? IfcsProximityAssist = null,
+    AvailabilityDto? IfcsProximityAssistLanding = null,
+    AvailabilityDto? IfcsStability = null,
+    AvailabilityDto? IfcsCore = null,
+    AvailabilityDto? IfcsWindCompensation = null,
+    AvailabilityDto? IfcsCommandBehaviour = null,
+    bool? IfcsSpacebreakEnablesBoost = null,
+    bool? AdvancedHudEnabledScm = null,
+    bool? AdvancedHudEnabledNav = null,
+    bool? AdvancedHudLabels = null,
+    bool? CoursePrediction = null,
+    bool? IfcsGSafeDisabledByBoost = null,
+    bool? FlightLightAmplification = null);
+
+public sealed record AnnunciatorsDto(
+    string Pwr,
+    string Wpn,
+    string Thr,
+    string Shld,
+    string Cool,
+    string Qdrv,
+    string Radr,
+    string Prox,
+    string Hit,
+    string Misl);
+
+public sealed record WeaponsDto(
+    WeaponsSettingsDto? Settings,
+    uint PresetIndex,
+    string? PresetName,
+    IReadOnlyList<WeaponStateDto> Weapons,
+    uint? DecoyCount,
+    uint? NoiseCount);
+
+public sealed record WeaponsSettingsDto(
+    bool FallbackConvergenceDistance,
+    bool MagnifiedUi,
+    bool PrecisionLines,
+    bool StaggeredFire,
+    bool UseLagPips,
+    bool UseSinglePips,
+    bool UseFadingPips,
+    bool GimbalsLocked);
+
+public sealed record WeaponStateDto(
+    string Name,
+    bool IsPowered,
+    bool ReadyToFire,
+    bool ContainedInPreset);
+
+public sealed record TurretDto(
+    bool LightAmplification);
 
 public sealed record PowerDto(
     bool Powerplants,

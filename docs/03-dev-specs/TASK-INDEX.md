@@ -4,7 +4,7 @@
 > **Rule:** Only `v0.1` is expanded to granular cards right now. Expand `v0.2+` after `v0.1` passes its live Star Citizen smoke test.  
 > **Legend:** `[ ]` Pending · `[~]` In Progress · `[x]` Verified · `[!]` Blocked
 
-**Next Task:** `v0.2 Planning` *(author `tasks/v0.2-TASKS.md`)*
+**Next Task:** `T-02.13` *(see [`tasks/v0.2-TASKS.md`](tasks/v0.2-TASKS.md))*
 
 ---
 
@@ -44,11 +44,34 @@
 
 ---
 
-## Future Milestones (`v0.2 → v0.8` — Headline Level Only Until `v0.1` Passes)
+## `v0.2` — Full Actions, Stream Deck & Layouts
+
+**Task Sheet:** [`tasks/v0.2-TASKS.md`](tasks/v0.2-TASKS.md) · **Specs:** [`MOD-03`](specs/MOD-03-ACTION-DISCOVERY.md), [`MOD-04`](specs/MOD-04-STREAMDECK-LAYOUTS.md) · **Digest:** [`PROTO-DIGEST.md`](reference/PROTO-DIGEST.md)  
+**`ADR-016` & `ADR-018` ACCEPTED · `UX-01` (`ADR-015`) & `UX-02..04` deferred · No fake data (`DRP-SIM-01`).**
+
+| ID | Status | Task (1 Short Session Each) | Depends On | Key Exit Gate |
+| :--- | :---: | :--- | :--- | :--- |
+| `T-02.1` | `[x]` | Extend `TelemetryFrame` & `TelemetryFrameMapper` (`WeaponsFrame`, `TurretFrame`, `Annunciators`) | `T-01.17` | Extended mapper tests green |
+| `T-02.2` | `[x]` | `SdkFieldCatalog` (`fields.toml`) & `RoleModeDetector` (`ADR-016`, `FLT-07`) | `T-02.1` | Catalog formatting & role tests green |
+| `T-02.3` | `[x]` | Full §4 `ActionService` (`CTRL-02`: holdable `<= 10s`, origins, category grouping) | `T-02.2` | Origin, single-flight & hold clamp tests |
+| `T-02.4` | `[x]` | `LanPairingService` (`ADR-018` 6-digit PIN + rate limit) & `AppSettings` v0.2 fields | `T-01.17` | PIN lockout, token & legacy settings tests |
+| `T-02.5` | `[x]` | 8 Factory `SuggestedPresets` & writable `PresetStore` (`presets.json`, export/import) | `T-02.2` | Immutability, `.corrupt` & import validation |
+| `T-02.6` | `[x]` | `LocalWebServer` Stream Deck HTTP & PIN-paired LAN action routes (`CTRL-03`, `ADR-018`) | `T-02.3`, `T-02.4` | Loopback vs LAN `401`/`200` & zero-leak tests |
+| `T-02.7` | `[x]` | `DesktopBridge` v0.2 commands & `MainForm` wiring (presets, PIN, auto-role, `/api/ui/page`) | `T-02.5`, `T-02.6` | Bridge allowlist & secret-hygiene tests |
+| `T-02.8` | `[x]` | `AUTH REQUIRED` inline error + auto-collapse, `widgets.js` runtime & `20Hz`/`4Hz` throttling | `T-02.7` | Static asset `200`, zero CDN & DOM patch |
+| `T-02.9` | `[x]` | Hero widgets for `FLT-04` (shields/doors), `FLT-05` (weapons/CM), `FLT-07` (annunciators/turret) | `T-02.8` | Static `views/*.js` `200` & honest `N/A` |
+| `T-02.10` | `[x]` | Snap-grid Layout Editor, Preset Manager & `?popout=1` browser URLs (`CTRL-05`) | `T-02.8` | `layout-editor.js` `200`, zero extra WebView2 |
+| `T-02.11` | `[x]` | Stream Deck endpoint builder panel & LAN tablet PIN-pairing modal (`CTRL-03`, `ADR-018`) | `T-02.8` | `streamdeck.js` `200`, zero passphrase leak |
+| `T-02.12` | `[x]` | Offline E2E tests, security/compliance sweep, `check-docs.ps1` & `Release` publish | `T-02.9`, `T-02.10`, `T-02.11` | Full Release build + tests + `check-docs.ps1` PASS |
+| `T-02.12b` | `[x]` | Hardening pass (auto-action sync, zero-focus paste, pop-out URL & LAN fallback) | `T-02.12` | Fallback, paste & E2E green + publish PASS |
+| `T-02.13` | `[ ]` | **Human Gate:** 10-min live SC (`v0.2`) smoke test (cursor-lock Stream Deck/LAN, presets) | `T-02.12b` | Operator marks `v0.2 VERIFIED` |
+
+---
+
+## Future Milestones (`v0.3 → v0.8` — Headline Level Only Until Prior Gate Passes)
 
 | Milestone | ID Range | Scope Summary | Task Sheet (Author After Prior Gate) |
 | :--- | :--- | :--- | :--- |
-| **`v0.2` — Full Actions, Stream Deck & Layouts** | `T-02.x` | Holdable action UX, static Stream Deck HTTP (`CTRL-03`), snap-grid editor & Suggested vs. User Presets (`CTRL-05`, `ADR-016`), optional `UX-01` (`ADR-015`). | `tasks/v0.2-TASKS.md` |
 | **`v0.3` — POIs, Satnav & Economics** | `T-03.x` | `/showlocation` anchor + dead-reckoning Satnav (`NAV-02..04`), local `pois.json`, aUEC/hr ledger (`ECON-01`), event timers (`AUTO-01`). | `tasks/v0.3-TASKS.md` |
 | **`v0.4` — 3D Map, Routes & Hulls** | `T-04.x` | Stanton/Pyro/Nyx 3D map (`NAV-01`), route optimizer (`NAV-05`), procedural 3D hull shield/damage visualizer (`FLT-06`). | `tasks/v0.4-TASKS.md` |
 | **`v0.5` — HOTAS / HOSAS Stick Intel** | `T-05.x` | Passive `Vortice.DirectInput` monitor (`SIM-01` visualizer), read-only `actionmaps.xml` patch vault, press-to-identify, Flight-Inhibit (`STK-01..05`). | `tasks/v0.5-TASKS.md` |

@@ -16,10 +16,28 @@
 
       <nav class="tabs" role="tablist" aria-label="Telemetry Views">
         <button id="tab-flight" class="tab-btn active" role="tab" aria-selected="true" data-tab="flight">FLIGHT</button>
+        <button id="tab-systems" class="tab-btn" role="tab" aria-selected="false" data-tab="systems">SYSTEMS</button>
+        <button id="tab-turret" class="tab-btn" role="tab" aria-selected="false" data-tab="turret">TURRET</button>
         <button id="tab-onfoot" class="tab-btn" role="tab" aria-selected="false" data-tab="onfoot">ON FOOT</button>
       </nav>
 
       <div class="topbar-status">
+        <span id="role-badge" class="badge badge-role">ROLE: N/A</span>
+        <button id="btn-auto-role" class="btn btn-secondary desktop-only hidden" type="button" aria-pressed="false">
+          Auto-Role: OFF
+        </button>
+        <button id="btn-edit-layout" class="btn btn-secondary" type="button" aria-pressed="false">
+          Edit Layout
+        </button>
+        <button id="btn-popout" class="btn btn-secondary" type="button">
+          Pop Out
+        </button>
+        <button id="btn-lan-unlock" class="btn btn-secondary lan-only hidden" type="button">
+          Unlock Cockpit Buttons (Enter PIN)
+        </button>
+        <button id="btn-lan-lock" class="btn btn-danger lan-only hidden" type="button">
+          Lock Buttons
+        </button>
         <span id="connection-badge" class="badge badge-disconnected">DISCONNECTED</span>
         <button id="drawer-toggle" class="btn btn-secondary desktop-only hidden" type="button" aria-expanded="false">
           Settings &amp; LAN
@@ -32,6 +50,9 @@
         <div class="panel">
           <h3>Telemetry Passphrase (DPAPI Encrypted)</h3>
           <p class="hint">Stored locally encrypted via Windows DPAPI. Never echoed or exposed to LAN.</p>
+          <div id="passphrase-auth-error" class="error-banner hidden" role="alert">
+            Passphrase rejected by Star Citizen — paste updated passphrase
+          </div>
           <div class="input-row">
             <input id="passphrase-input" type="password" autocomplete="off" placeholder="Enter Star Citizen passphrase..." maxlength="128" />
             <button id="btn-paste-passphrase" class="btn btn-secondary" type="button">Paste</button>
@@ -44,7 +65,7 @@
         </div>
 
         <div class="panel">
-          <h3>Diagnostics &amp; LAN View (Read-Only)</h3>
+          <h3>LAN View &amp; Action Pairing (ADR-018)</h3>
           <div class="action-row">
             <button id="btn-export-snapshot" class="btn btn-secondary" type="button">Export Frame Snapshot</button>
             <label class="toggle-label">
@@ -53,21 +74,37 @@
             </label>
           </div>
           <div id="server-warning" class="warning-banner hidden"></div>
+          <div class="pairing-box">
+            <div class="pairing-row">
+              <span>6-Digit Pairing PIN: <strong id="pairing-pin" class="pairing-pin-value">------</strong></span>
+              <span>Paired Devices: <strong id="paired-count">0</strong></span>
+            </div>
+            <div class="action-row" style="margin-top:6px;">
+              <button id="btn-rotate-pin" class="btn btn-secondary" type="button">Rotate PIN</button>
+              <button id="btn-revoke-devices" class="btn btn-danger" type="button">Revoke All Devices</button>
+            </div>
+          </div>
           <div id="lan-info" class="lan-box hidden">
             <div id="lan-qr" class="lan-qr" aria-label="LAN QR Code"></div>
             <div class="lan-details">
-              <div class="lan-url-label">Read-Only Tablet / Phone URL:</div>
+              <div class="lan-url-label">Tablet / Phone LAN URL:</div>
               <code id="lan-url" class="lan-url">N/A</code>
-              <p class="hint">LAN clients can view live Flight &amp; On Foot telemetry only (no passphrase or action buttons).</p>
+              <p class="hint">LAN defaults to read-only. Enter the 6-digit PIN on the tablet to unlock §4 touch buttons (never exposes passphrase).</p>
             </div>
           </div>
         </div>
+
+        <div id="streamdeck-panel" class="panel"></div>
       </div>
       <div id="bridge-feedback" class="feedback-line" aria-live="polite"></div>
     </section>
 
+    <section id="preset-manager-bar" class="preset-bar hidden" aria-label="Layout Preset Manager"></section>
+
     <main id="view-root" class="view-root">
       <section id="view-flight" class="tab-panel" role="tabpanel" aria-labelledby="tab-flight"></section>
+      <section id="view-systems" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-systems"></section>
+      <section id="view-turret" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-turret"></section>
       <section id="view-onfoot" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-onfoot"></section>
     </main>
 
@@ -76,6 +113,19 @@
       <span class="footer-sep">·</span>
       <span>100% local &amp; read-only LAN display — zero cloud telemetry, zero accounts, zero analytics.</span>
     </footer>
+  </div>
+
+  <div id="lan-pin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lan-pin-modal-title">
+    <div class="modal-card">
+      <h3 id="lan-pin-modal-title">Unlock Cockpit Buttons</h3>
+      <p class="hint">Enter the 6-digit Pairing PIN shown on Desktop Monitor 2 to authorize 1:1 touch controls on this device.</p>
+      <div id="lan-pin-error" class="error-banner hidden" role="alert"></div>
+      <div class="input-row">
+        <input id="lan-pin-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="6-digit PIN..." />
+        <button id="btn-lan-pin-submit" class="btn btn-primary" type="button">Unlock</button>
+        <button id="btn-lan-pin-cancel" class="btn btn-secondary" type="button">Cancel</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="/app.js"></script>
