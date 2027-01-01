@@ -1,5 +1,7 @@
 # Pinned Star Citizen SDK Schema (`cig-oss/starcitizen-sdk`)
 
+> **Single Owner:** This file is the only place the SDK commit SHA, schema version, and auth header are recorded. All other docs link here.
+
 - **Repository:** `https://github.com/cig-oss/starcitizen-sdk`
 - **Pinned Commit SHA:** `00ce583d9a1788de2fa23da08b6840db21c7c2a0`
 - **Date Pinned:** `2026-12-29`

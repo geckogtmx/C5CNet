@@ -1,6 +1,6 @@
-# C5CNet — Commit #1 Checklist (Private GitHub Repo)
+# C5CNet — Commit #1 Checklist *(Archived — Initial Bootstrap Complete)*
 
-> **Goal:** Stand up a clean, secret-safe, **Private** `C5CNet` repository ready for **Claude Code CLI** and **Gemini Antigravity**—with zero AI Studio template clutter.
+> **Status:** Archived historical record of the initial `v0.0` bootstrap commit (`e696a25`). Current workflow lives in root [`AGENTS.md`](../AGENTS.md) and [`README.md`](../README.md); license decision is `ADR-011` (MIT) and SDK SHA lives in [`third_party/starcitizen-sdk/PIN.md`](../third_party/starcitizen-sdk/PIN.md).
 
 ---
 

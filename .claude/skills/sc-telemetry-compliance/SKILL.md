@@ -5,7 +5,7 @@ description: Authoritative Star Citizen Alpha 5.0+ Game Telemetry API, gRPC/pass
 
 # Star Citizen Telemetry & CIG Compliance Skill
 
-> **Patch / SDK Stamp:** Star Citizen Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` (Dec 2026 baseline — pin exact commit SHA inside repo `SESSION-LEDGER.md`)  
+> **Patch / SDK Stamp:** Star Citizen Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` (exact pinned commit SHA lives in `third_party/starcitizen-sdk/PIN.md`)  
 > **CRITICAL WARNING:** CIG explicitly provides **NO backward-compatibility guarantee** on the Alpha 5.0 Telemetry API. Never guess field names or action identifiers from memory after a game patch—always verify against the pinned `.proto` files and run the Patch Upgrade Checklist.
 
 ## When This Skill Is Mandatory

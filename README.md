@@ -3,8 +3,8 @@
 **One screen to see everything. Zero alt-tabs. Zero profile hijacking.**  
 An open, modular, free & non-commercial Star Citizen companion platform built for pilots, crews, and orgs—powered strictly by Star Citizen's official Telemetry API (`127.0.0.1:2942`, passphrase-protected), read-only local files, `/showlocation` coordinates, and passive USB input.
 
-> **Status:** `v0.0 — Planning & Community Feature Voting` *(no C# application code committed yet)*  
-> **SC Baseline:** Star Citizen Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk`  
+> **Status:** `v0.1 — In Progress` *(core `.NET 8` scaffold, pinned SDK schema, proto codegen, and `TelemetryFrame` DTO/mapper complete; `4/4` tests passing — see [`TASK-INDEX.md`](docs/03-dev-specs/TASK-INDEX.md))*  
+> **SC Baseline:** Star Citizen Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` (exact SHA in [`PIN.md`](third_party/starcitizen-sdk/PIN.md))  
 > **Operating Mode:** Single Operator — AI-Agent Development (**Claude Code CLI** & **Gemini Antigravity**)
 
 ---
@@ -34,12 +34,24 @@ An open, modular, free & non-commercial Star Citizen companion platform built fo
 | [`docs/03-dev-specs/TASK-INDEX.md`](docs/03-dev-specs/TASK-INDEX.md) | Whole-project task map (`v0.1 → v0.8`) & granular `v0.1` session cards |
 | [`docs/03-dev-specs/ADR-LOG.md`](docs/03-dev-specs/ADR-LOG.md) | Locked & proposed Architectural Decision Records |
 | [`docs/03-dev-specs/NON-GOALS-GRAVEYARD.md`](docs/03-dev-specs/NON-GOALS-GRAVEYARD.md) | Rejected & CIG-blocked patterns (do not rebuild) |
+| [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | Third-party licenses & notices (incl. `third_party/starcitizen-sdk/`) |
+
+---
+
+## Build & Test (Current `v0.1` Scaffold)
+
+Requires the **.NET 8 SDK** (pinned in [`global.json`](global.json)) on Windows 10/11:
+
+```powershell
+dotnet build C5CNet.sln
+dotnet test C5CNet.sln --no-build
+```
 
 ---
 
 ## Current Roadmap Snapshot
-1. **Now (`v0.0`):** Run Round 1 org scope vote via `COMMUNITY-VOTING-SHEET.md` (Round 2 visual feedback after v0.1), lock `ADR-011` (license) → `ADR-016`, spot-check remaining research items & live `_display` OCR vs. gRPC diff.
-2. **Next (`v0.1`):** Initialize `.NET 8 + WebView2` host, pin `cig-oss/starcitizen-sdk` commit SHA, and build [`MOD-01-TELEMETRY-CORE.md`](docs/03-dev-specs/specs/MOD-01-TELEMETRY-CORE.md) tested offline against `sc-telemetry-mock`.
+1. **Now (`v0.1`):** Documentation alignment + task-list rewrite, then resume [`MOD-01-TELEMETRY-CORE.md`](docs/03-dev-specs/specs/MOD-01-TELEMETRY-CORE.md) and [`MOD-02-HOST-SHELL-WEBUI.md`](docs/03-dev-specs/specs/MOD-02-HOST-SHELL-WEBUI.md) for the **Flight** + **On Foot** MVP (zero fake data; real telemetry & §4 single-click actions). Task status lives in [`TASK-INDEX.md`](docs/03-dev-specs/TASK-INDEX.md).
+2. **Parallel (Org Input):** Round 1 org scope vote via [`COMMUNITY-VOTING-SHEET.md`](docs/02-master-doc/COMMUNITY-VOTING-SHEET.md); Round 2 visual feedback runs after `v0.1` live screenshots.
 3. **Full Sequence (`v0.1 → v0.8`):** See [`docs/03-dev-specs/ROADMAP-MILESTONES.md`](docs/03-dev-specs/ROADMAP-MILESTONES.md).
 
 ---
@@ -50,4 +62,4 @@ An open, modular, free & non-commercial Star Citizen companion platform built fo
 - Zero paywalls, ads, subscriptions, or sponsorships.
 - Zero game memory reading, DLL injection, DirectX hooking, or bundled copyrighted game assets.
 - **Security Posture (Org-Safe, Non-Commercial):** Local-first with zero hidden analytics or auto-uploads; passphrases stay encrypted on disk (Windows DPAPI — `ADR-014` `ACCEPTED`) and are redacted from logs, snapshots, and LAN views; LAN access stays read-only until paired; imported feeds/JSON are validated (Ed25519 where specified); releases ship with pinned dependencies and SHA-256 checksums.
-- **License:** **MIT License** (source-first open release; prebuilt binaries optional — `ADR-011` `ACCEPTED`).
+- **License:** C5CNet's own code is **MIT License** (`ADR-011` `ACCEPTED`; source-first open release, prebuilt binaries optional). Vendored Star Citizen SDK schemas under `third_party/starcitizen-sdk/` remain under the Star Citizen Developer Terms — see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

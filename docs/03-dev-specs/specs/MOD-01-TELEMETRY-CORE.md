@@ -3,7 +3,7 @@
 > **Authority Level:** Module Dev Spec (Operator **"WHAT"** Contract + Agent Test Gate — Rank #4 — **REFERENCE EXAMPLE**)  
 > **Status:** `READY — ADR-011 (MIT) & ADR-014 (DPAPI) ACCEPTED; PIN SDK SHA ON INIT`  
 > **Milestone:** `v0.1`  
-> **SC Patch / SDK Stamp:** Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` @ `00ce583d9a1788de2fa23da08b6840db21c7c2a0`  
+> **SC Patch / SDK Stamp:** Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` — exact SHA in [`PIN.md`](../../../third_party/starcitizen-sdk/PIN.md)  
 > **Master Doc Feature IDs Covered:** `FLT-01`, `FLT-02`, `FLT-03`, `FLT-04`, `DIAG-01`, `CTRL-02` *(§4 minimal slice: `ListTriggerableActions` + single-click `TriggerGameAction`)*  
 > **Referenced ADRs:** `ADR-001`, `ADR-004`, `ADR-009`, `ADR-010`, `ADR-011`, `ADR-014`  
 > **CIG Skill Loaded?** `YES — sc-telemetry-compliance` (`LOCAL-ONLY`)

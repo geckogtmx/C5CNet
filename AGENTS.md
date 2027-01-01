@@ -30,10 +30,11 @@
 
 Before writing or editing ANY code, read **ONLY**:
 1. This file (`AGENTS.md`)
-2. `docs/03-dev-specs/SESSION-LEDGER.md` (check current milestone, SC patch stamp, active blockers)
-3. The **single** target module spec (`docs/03-dev-specs/specs/MOD-XX-*.md`)
-4. Only the ADRs referenced in that module spec
-5. `sc-telemetry-compliance` Skill *(if triggered by Section 1 Rule 5)*
+2. `docs/03-dev-specs/SESSION-LEDGER.md` (handoff notes, pending decisions, active blockers)
+3. `docs/03-dev-specs/TASK-INDEX.md` (task status + next task ID) and **only** the active task card in `docs/03-dev-specs/tasks/v0.X-TASKS.md`
+4. The **single** target module spec (`docs/03-dev-specs/specs/MOD-XX-*.md`)
+5. Only the ADRs referenced in that module spec
+6. `sc-telemetry-compliance` Skill *(if triggered by Section 1 Rule 5)*
 
 Do **NOT** scan the entire repo or load unrelated specs unless debugging a direct dependency.
 
@@ -57,14 +58,26 @@ Protect org mates without building enterprise/commercial bloat:
 - **Do (Mandatory):** Encrypt the SC passphrase at rest (Windows DPAPI — `ADR-014` `ACCEPTED`); redact it from logs, snapshots, and LAN views; bind HTTP to loopback/local LAN only (read-only until QR/PIN pairing exists for actions); validate all imported JSON/feeds (verify Ed25519 where specified); pin dependencies (`cig-oss/starcitizen-sdk` SHA); publish SHA-256 release checksums; zero analytics/telemetry/auto-uploads.
 - **Do NOT Build (Avoid Commercial-Grade Bloat):** No user accounts, OAuth/cloud auth, paid code-signing gates, remote key management, enterprise RBAC, or heavy TLS/PKI certificate setup on local home Wi-Fi.
 
+### Documentation Ownership (One Owner Per Fact — Never Duplicate)
+
+| Fact | Single Owner | Everywhere Else |
+| :--- | :--- | :--- |
+| Task status & next task ID | `docs/03-dev-specs/TASK-INDEX.md` | Link only — task cards carry no status |
+| Task details (steps, files, tests) | `docs/03-dev-specs/tasks/v0.X-TASKS.md` | Link only |
+| Handoff notes, pending decisions, blockers | `docs/03-dev-specs/SESSION-LEDGER.md` | Link only |
+| SDK commit SHA, schema version, auth header | `third_party/starcitizen-sdk/PIN.md` | Link only — never copy the SHA |
+| Project status, build steps, license summary | `README.md` | Link only |
+| Third-party licenses & notices | `THIRD_PARTY_NOTICES.md` | Link only |
+
 ---
 
 ## 5. Mandatory Session Close Gate (Pass/Fail Before Ending Turn)
 
-Before reporting a slice complete, verify **all 5 items** and update `SESSION-LEDGER.md`:
+Before reporting a slice complete, verify **all 6 items**:
 
 - [ ] Build succeeds cleanly (`dotnet build` with zero warnings treated as errors, or module test command)
 - [ ] All acceptance criteria in the active `MOD-XX` spec pass (cite exact IDs)
 - [ ] **CIG Compliance Check passed** (§4 control, §5 locality, non-commercial, unofficial notice, EAC safe)
 - [ ] Zero unapproved edits outside assigned module / zero edits to locked ADRs or Master Doc IDs
-- [ ] `SESSION-LEDGER.md` updated with: *Completed IDs · Tests Run · Exact Plain-English Smoke Test · Next Session Entry Point · Open Blockers · Model/Agent Name*
+- [ ] `SESSION-LEDGER.md` handoff entry added: *Completed IDs · Tests Run · Exact Plain-English Smoke Test · Next Session Entry Point · Open Blockers · Model/Agent Name*
+- [ ] Owners updated (see Documentation Ownership): status in `TASK-INDEX.md`; `README.md` if project status/build steps changed; `THIRD_PARTY_NOTICES.md` if dependencies changed; `PIN.md` if the SDK changed

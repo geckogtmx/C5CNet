@@ -2,7 +2,10 @@
 
 > **Purpose:** Single lightweight map of the entire build (`v0.1 → v0.8`) so every AI session knows **exactly** what to do next without reading the whole repo.  
 > **Rule:** **Only `v0.1` is expanded to granular tasks right now.** Expand `v0.2+` into `tasks/v0.X-TASKS.md` *after* the previous milestone passes its live Star Citizen smoke test—never write detailed specs against unverified SC patch schemas.  
-> **Legend:** `[ ]` Pending · `[~]` In Progress · `[x]` Verified · `[!]` Blocked
+> **Legend:** `[ ]` Pending · `[~]` In Progress · `[x]` Verified · `[!]` Blocked  
+> **Single Owner:** This file is the **only** place task status and the next task ID are recorded (see `AGENTS.md` → Documentation Ownership).
+
+**Next Task:** `T-01.5` *(task-list rewrite pending — check `SESSION-LEDGER.md` → Pending Operator Decisions before coding)*
 
 ---
 
@@ -10,7 +13,7 @@
 
 1. Read `AGENTS.md`, `SESSION-LEDGER.md`, this file, and **only the active task card** in `docs/03-dev-specs/tasks/v0.X-TASKS.md`.
 2. Execute **one task ID** per session (unless the operator explicitly batches two tiny tasks).
-3. Run the task's **Automated Check**, pass the **CIG Compliance Check**, mark it `[x]` here and in `tasks/v0.X-TASKS.md`, and update `SESSION-LEDGER.md` with the next task ID.
+3. Run the task's **Automated Check**, pass the **CIG Compliance Check**, mark it `[x]` **here only**, update **Next Task** above, and add a handoff entry to `SESSION-LEDGER.md`.
 
 ---
 

@@ -6,7 +6,7 @@
 
 ## 1. Official `cig-oss/starcitizen-sdk` Layout
 
-When initializing the C5CNet repo, **pin an exact commit SHA or release tag** of `cig-oss/starcitizen-sdk` and record it in `SESSION-LEDGER.md`. Key upstream directories:
+When initializing the C5CNet repo, **pin an exact commit SHA or release tag** of `cig-oss/starcitizen-sdk` and record it in `third_party/starcitizen-sdk/PIN.md` (single owner). Key upstream directories:
 
 | Path | What It Contains | How C5CNet Uses It |
 | :--- | :--- | :--- |
@@ -46,8 +46,5 @@ Whenever CIG ships a new Star Citizen patch:
 2. **Check Breaking Renames/Removals:** List renamed/removed/retyped fields or enum values. Update C# codegen + `TelemetryFrame` mapping DTO — never leave silent defaults hiding a broken field.
 3. **Re-Verify `ListTriggerableActions`:** Capture a fresh action whitelist dump from a live ship (`Export Frame Snapshot` / test log) and check for added/removed/renamed switch IDs.
 4. **Check License Changes:** Diff CIG's SDK LICENSE file to confirm §4, §5, and non-commercial terms haven't tightened or loosened.
-5. **Update Stamps:** Bump the SC Patch + SDK commit SHA in:
-   - `skills/sc-telemetry-compliance/SKILL.md`
-   - `docs/03-dev-specs/SESSION-LEDGER.md`
-   - Any modified `MOD-XX` specs
+5. **Update Stamps:** Bump the SC Patch + SDK commit SHA in `third_party/starcitizen-sdk/PIN.md` (single owner; other docs link to it).
 6. **Re-Run Mock Tests + 5-Min Live Check:** Verify `dotnet test` against updated `sc-telemetry-mock`, then run one live ship spawn + Monitor 2 zero-focus check + action toggle test.
