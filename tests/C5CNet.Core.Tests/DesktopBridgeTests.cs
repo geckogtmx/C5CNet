@@ -224,10 +224,10 @@ public sealed class DesktopBridgeTests : IDisposable
         using var doc = JsonDocument.Parse(responseJson);
         var data = doc.RootElement.GetProperty("data");
 
-        Assert.Equal(8, data.GetProperty("suggestedPresets").GetArrayLength());
+        Assert.Equal(5, data.GetProperty("suggestedPresets").GetArrayLength());
         Assert.Equal(0, data.GetProperty("userPresets").GetArrayLength());
         Assert.True(data.GetProperty("autoRoleSwitchEnabled").GetBoolean());
-        Assert.Equal(RoleModeDetector.FlightPilot, data.GetProperty("detectedRole").GetString());
+        Assert.Equal(RoleModeDetector.Flight, data.GetProperty("detectedRole").GetString());
         Assert.Equal(ctx.PairingService.CurrentPin, data.GetProperty("pairingPin").GetString());
         Assert.Equal(0, data.GetProperty("pairedClientCount").GetInt32());
         Assert.True(data.GetProperty("fieldCatalog").GetArrayLength() > 10);
@@ -249,12 +249,12 @@ public sealed class DesktopBridgeTests : IDisposable
                 {
                     id = "custom-combat",
                     name = "Custom Combat",
-                    roleKey = RoleModeDetector.CombatSecurityEscort,
-                    tab = "systems",
+                    roleKey = RoleModeDetector.Flight,
+                    tab = "flight",
                     widgets = new[]
                     {
-                        new { widgetId = "systems-shields-arcs", visible = true, size = "L", order = 0 },
-                        new { widgetId = "systems-countermeasures", visible = true, size = "M", order = 1 }
+                        new { widgetId = "flight-shields-hull", visible = true, size = "L", order = 0 },
+                        new { widgetId = "flight-weapons-cm", visible = true, size = "M", order = 1 }
                     }
                 }
             }
@@ -314,13 +314,13 @@ public sealed class DesktopBridgeTests : IDisposable
             {
                 id = "pr-rst",
                 command = "resetToSuggestedPreset",
-                payload = new { id = SuggestedPresets.FlightPilotId }
+                payload = new { id = SuggestedPresets.FlightId }
             }));
         using (var rstDoc = JsonDocument.Parse(resetJson))
         {
             Assert.True(rstDoc.RootElement.GetProperty("ok").GetBoolean());
             var preset = rstDoc.RootElement.GetProperty("data").GetProperty("preset");
-            Assert.Equal(SuggestedPresets.FlightPilotId, preset.GetProperty("id").GetString());
+            Assert.Equal(SuggestedPresets.FlightId, preset.GetProperty("id").GetString());
             Assert.True(preset.GetProperty("isSuggested").GetBoolean());
         }
 

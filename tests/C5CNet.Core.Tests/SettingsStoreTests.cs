@@ -101,6 +101,53 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(corruptContent, File.ReadAllText(expectedBackup));
     }
 
+    [Fact]
+    public void Load_ClampsOutOfRangePortsAndNonLoopbackHostToSafeDefaults()
+    {
+        const string unsafeJson = """
+            {
+              "host": "192.168.1.99",
+              "port": -5,
+              "lanPort": 99999,
+              "lanEnabled": true,
+              "activePresetId": "   "
+            }
+            """;
+        File.WriteAllText(_settingsPath, unsafeJson);
+        var store = new SettingsStore(_settingsPath);
+
+        var loaded = store.Load();
+
+        Assert.Equal(AppSettings.DefaultHost, loaded.Host);
+        Assert.Equal(AppSettings.DefaultPort, loaded.Port);
+        Assert.Equal(AppSettings.DefaultLanPort, loaded.LanPort);
+        Assert.True(loaded.LanEnabled);
+        Assert.Null(loaded.ActivePresetId);
+    }
+
+    [Fact]
+    public void DpapiPassphraseStore_Load_QuarantinesCorruptCiphertextWithoutThrowing()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var dpapiPath = Path.Combine(_tempDir, "passphrase.dpapi");
+        var corruptBytes = new byte[] { 0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x02 };
+        File.WriteAllBytes(dpapiPath, corruptBytes);
+
+        var fixedTime = new FixedTimeProvider(new DateTimeOffset(2027, 1, 1, 15, 0, 0, TimeSpan.Zero));
+        var store = new DpapiPassphraseStore(dpapiPath, fixedTime);
+        Assert.True(store.HasPassphrase);
+
+        var loaded = store.Load();
+
+        Assert.Null(loaded);
+        Assert.False(store.HasPassphrase);
+        Assert.True(File.Exists($"{dpapiPath}.20270101150000.corrupt"));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))

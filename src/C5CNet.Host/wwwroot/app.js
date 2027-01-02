@@ -1,7 +1,8 @@
 import { createTieredPatcher, normalizeCatalog, SLOW_PATCH_INTERVAL_MS } from "/widgets.js";
 import { renderFlightView } from "/views/flight.js";
-import { renderSystemsView } from "/views/systems.js";
 import { renderTurretView } from "/views/turret.js";
+import { renderMiningView } from "/views/mining.js";
+import { renderSalvageView } from "/views/salvage.js";
 import { renderOnFootView } from "/views/onfoot.js";
 import {
   captureTabLayout,
@@ -11,7 +12,7 @@ import {
 import { renderStreamDeckPanel } from "/views/streamdeck.js";
 
 const isDesktop = Boolean(window.chrome && window.chrome.webview);
-const VALID_TABS = ["flight", "systems", "turret", "onfoot"];
+const VALID_TABS = ["onfoot", "flight", "turret", "mining", "salvage"];
 const LAN_TOKEN_STORAGE_KEY = "c5cnet.lanToken";
 
 const urlParams = new URLSearchParams(window.location.search);
@@ -46,7 +47,7 @@ function persistLanToken(token) {
 
 const state = {
   isDesktop,
-  activeTab: VALID_TABS.includes(initialTabParam) ? initialTabParam : "flight",
+  activeTab: VALID_TABS.includes(initialTabParam) ? initialTabParam : "onfoot",
   isPopout,
   connectionState: "DISCONNECTED",
   lastHandledBadge: null,
@@ -83,12 +84,14 @@ const pendingRequests = new Map();
 const els = {
   modeLabel: document.getElementById("mode-label"),
   tabFlight: document.getElementById("tab-flight"),
-  tabSystems: document.getElementById("tab-systems"),
   tabTurret: document.getElementById("tab-turret"),
+  tabMining: document.getElementById("tab-mining"),
+  tabSalvage: document.getElementById("tab-salvage"),
   tabOnFoot: document.getElementById("tab-onfoot"),
   viewFlight: document.getElementById("view-flight"),
-  viewSystems: document.getElementById("view-systems"),
   viewTurret: document.getElementById("view-turret"),
+  viewMining: document.getElementById("view-mining"),
+  viewSalvage: document.getElementById("view-salvage"),
   viewOnFoot: document.getElementById("view-onfoot"),
   roleBadge: document.getElementById("role-badge"),
   btnAutoRole: document.getElementById("btn-auto-role"),
@@ -126,8 +129,9 @@ const els = {
 };
 
 function getViewElement(tabName) {
-  if (tabName === "systems") return els.viewSystems;
   if (tabName === "turret") return els.viewTurret;
+  if (tabName === "mining") return els.viewMining;
+  if (tabName === "salvage") return els.viewSalvage;
   if (tabName === "onfoot") return els.viewOnFoot;
   return els.viewFlight;
 }
@@ -145,15 +149,17 @@ function sendBridgeCommand(command, payload = undefined) {
 }
 
 function setFeedback(text) {
-  if (els.feedback) {
-    els.feedback.textContent = text || "";
-  }
+  if (!els.feedback) return;
+  const msg = text ? String(text).trim() : "";
+  els.feedback.textContent = msg;
+  els.feedback.classList.toggle("hidden", msg.length === 0);
 }
 
 function setDrawerOpen(open) {
   if (!els.drawer || !els.drawerToggle) return;
-  els.drawer.classList.toggle("hidden", !open);
-  els.drawerToggle.setAttribute("aria-expanded", String(open));
+  const actualOpen = isDesktop && Boolean(open);
+  els.drawer.classList.toggle("hidden", !actualOpen);
+  els.drawerToggle.setAttribute("aria-expanded", String(actualOpen));
 }
 
 function isDrawerOpen() {
@@ -168,14 +174,49 @@ function normalizeBadge(rawState) {
   return "DISCONNECTED";
 }
 
+function resolvePresetForRole(roleText) {
+  if (!roleText) return null;
+  const r = String(roleText).trim().toLowerCase();
+  const userPresets = Array.isArray(state.userPresets) ? state.userPresets : [];
+  const suggestedPresets = Array.isArray(state.suggestedPresets) ? state.suggestedPresets : [];
+  return (
+    userPresets.find((p) => String(p.roleKey || "").trim().toLowerCase() === r) ||
+    suggestedPresets.find((p) => String(p.roleKey || "").trim().toLowerCase() === r) ||
+    null
+  );
+}
+
 function resolveTabForRole(roleText) {
   if (!roleText) return null;
+  const matchedPreset = resolvePresetForRole(roleText);
+  if (matchedPreset && VALID_TABS.includes(matchedPreset.tab)) {
+    return matchedPreset.tab;
+  }
   const r = String(roleText).toLowerCase();
+  if (r.includes("mining")) return "mining";
+  if (r.includes("salvage")) return "salvage";
   if (r.includes("turret")) return "turret";
   if (r.includes("foot")) return "onfoot";
-  if (r.includes("combat")) return "systems";
   if (r.includes("flight") || r.includes("pilot")) return "flight";
   return null;
+}
+
+function applyAutoRoleTransition(roleText) {
+  const matchedPreset = resolvePresetForRole(roleText);
+  const targetTab = matchedPreset && VALID_TABS.includes(matchedPreset.tab)
+    ? matchedPreset.tab
+    : resolveTabForRole(roleText);
+  let changed = false;
+  if (matchedPreset && state.activePresetId !== matchedPreset.id) {
+    state.activePresetId = matchedPreset.id;
+    state.draftLayoutsByTab = {};
+    changed = true;
+  }
+  if (targetTab && targetTab !== state.activeTab) {
+    state.activeTab = targetTab;
+    changed = true;
+  }
+  return changed;
 }
 
 function syncAuthDrawerUx(badgeText) {
@@ -474,10 +515,11 @@ function renderTopBar() {
 
 function updateTabButtons() {
   const tabs = [
+    ["onfoot", els.tabOnFoot, els.viewOnFoot],
     ["flight", els.tabFlight, els.viewFlight],
-    ["systems", els.tabSystems, els.viewSystems],
     ["turret", els.tabTurret, els.viewTurret],
-    ["onfoot", els.tabOnFoot, els.viewOnFoot]
+    ["mining", els.tabMining, els.viewMining],
+    ["salvage", els.tabSalvage, els.viewSalvage]
   ];
   for (const [name, btn, panel] of tabs) {
     const active = state.activeTab === name;
@@ -519,10 +561,12 @@ function renderActiveView(forceSlow = false) {
 
   if (state.activeTab === "flight") {
     renderFlightView(els.viewFlight, state.frame, deps);
-  } else if (state.activeTab === "systems") {
-    renderSystemsView(els.viewSystems, state.frame, deps);
   } else if (state.activeTab === "turret") {
     renderTurretView(els.viewTurret, state.frame, deps);
+  } else if (state.activeTab === "mining") {
+    renderMiningView(els.viewMining, state.frame, deps);
+  } else if (state.activeTab === "salvage") {
+    renderSalvageView(els.viewSalvage, state.frame, deps);
   } else {
     renderOnFootView(els.viewOnFoot, state.frame, deps);
   }
@@ -561,10 +605,7 @@ async function handleToggleAutoRoleSwitch() {
     state.autoRoleSwitchEnabled = Boolean(res.autoRoleSwitchEnabled);
     setFeedback(`Auto-Role Switch: ${state.autoRoleSwitchEnabled ? "ON" : "OFF"}`);
     if (state.autoRoleSwitchEnabled) {
-      const targetTab = resolveTabForRole(state.detectedRole);
-      if (targetTab) {
-        state.activeTab = targetTab;
-      }
+      applyAutoRoleTransition(state.detectedRole);
     }
     renderAll(true);
   } catch (err) {
@@ -608,13 +649,20 @@ async function handleTriggerAction(actionName, holdable, holdMs = null) {
     if (resp.status === 401) {
       state.lanToken = null;
       persistLanToken(null);
+      setFeedback("LAN session expired or revoked — unlock with 6-digit PIN to use cockpit buttons.");
       renderAll(false);
       return;
     }
 
-    await resp.json().catch(() => null);
+    const data = await resp.json().catch(() => null);
+    if (data && typeof data === "object") {
+      const suffix = data.message ? ` (${data.message})` : (data.error ? ` (${data.error})` : "");
+      setFeedback(`Action '${data.actionName || actionName}': ${data.status || resp.status}${suffix}`);
+    } else if (!resp.ok) {
+      setFeedback(`Action '${actionName}' failed (HTTP ${resp.status}).`);
+    }
   } catch {
-    // Ignore transient LAN fetch errors.
+    setFeedback(`Action '${actionName}' failed: network unreachable.`);
   }
 }
 
@@ -653,6 +701,25 @@ async function fetchHttpActionsCatalog() {
     }
     if (Array.isArray(data.fields)) {
       state.catalogMap = normalizeCatalog(data.fields);
+    }
+  } catch {
+    // Ignore if offline.
+  }
+}
+
+async function fetchHttpPresetsCatalog() {
+  try {
+    const resp = await fetch("/api/presets");
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (Array.isArray(data.suggestedPresets)) {
+      state.suggestedPresets = data.suggestedPresets;
+    }
+    if (Array.isArray(data.userPresets)) {
+      state.userPresets = data.userPresets;
+    }
+    if (!state.activePresetId && data.activePresetId) {
+      state.activePresetId = data.activePresetId;
     }
   } catch {
     // Ignore if offline.
@@ -898,7 +965,7 @@ function setupLanPairingUi() {
     }
   });
 
-  fetchHttpActionsCatalog().then(() => renderAll(true));
+  Promise.all([fetchHttpActionsCatalog(), fetchHttpPresetsCatalog()]).then(() => renderAll(true));
 }
 
 function applyServerState(payload) {
@@ -916,11 +983,7 @@ function applyServerState(payload) {
 
   let switchedByRole = false;
   if (isDesktop && state.autoRoleSwitchEnabled && state.detectedRole && state.detectedRole !== prevRole && !isPopout) {
-    const targetTab = resolveTabForRole(state.detectedRole);
-    if (targetTab && targetTab !== state.activeTab) {
-      state.activeTab = targetTab;
-      switchedByRole = true;
-    }
+    switchedByRole = applyAutoRoleTransition(state.detectedRole);
   }
 
   renderAll((!hadFrame && Boolean(state.frame)) || switchedByRole);
@@ -948,6 +1011,10 @@ function connectTelemetryStream() {
 
 els.btnEditLayout?.addEventListener("click", () => {
   state.editLayoutMode = !state.editLayoutMode;
+  if (state.editLayoutMode && !isDesktop) {
+    fetchHttpPresetsCatalog().then(() => renderAll(false));
+    return;
+  }
   renderAll(false);
 });
 
@@ -959,8 +1026,9 @@ els.btnPopout?.addEventListener("click", () => {
 });
 
 els.tabFlight?.addEventListener("click", () => switchTab("flight"));
-els.tabSystems?.addEventListener("click", () => switchTab("systems"));
 els.tabTurret?.addEventListener("click", () => switchTab("turret"));
+els.tabMining?.addEventListener("click", () => switchTab("mining"));
+els.tabSalvage?.addEventListener("click", () => switchTab("salvage"));
 els.tabOnFoot?.addEventListener("click", () => switchTab("onfoot"));
 
 setupDesktopBridge();

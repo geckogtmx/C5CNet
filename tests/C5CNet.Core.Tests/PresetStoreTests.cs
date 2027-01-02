@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using C5CNet.Core.Layout;
 using C5CNet.Core.Telemetry;
 using Xunit;
@@ -17,21 +18,18 @@ public sealed class PresetStoreTests : IDisposable
     }
 
     [Fact]
-    public void AllEightSuggestedPresets_PresentAndImmutable()
+    public void AllFiveSuggestedPresets_PresentImmutableAndOneToOneWithRoles()
     {
         var all = SuggestedPresets.All;
-        Assert.Equal(8, all.Count);
+        Assert.Equal(5, all.Count);
 
         var expectedNames = new[]
         {
             RoleModeDetector.OnFoot,
-            RoleModeDetector.FlightPilot,
-            RoleModeDetector.CombatSecurityEscort,
-            RoleModeDetector.TurretCrew,
+            RoleModeDetector.Flight,
+            RoleModeDetector.Turret,
             RoleModeDetector.Mining,
-            RoleModeDetector.Salvage,
-            RoleModeDetector.Hauling,
-            "Minimal"
+            RoleModeDetector.Salvage
         };
 
         foreach (var name in expectedNames)
@@ -39,8 +37,8 @@ public sealed class PresetStoreTests : IDisposable
             Assert.Contains(all, p => p.Name == name && p.IsSuggested && p.Widgets.Count > 0);
         }
 
-        Assert.NotNull(SuggestedPresets.GetForRole(RoleModeDetector.TurretCrew));
-        Assert.NotNull(SuggestedPresets.GetById(SuggestedPresets.MinimalId));
+        Assert.NotNull(SuggestedPresets.GetForRole(RoleModeDetector.Turret));
+        Assert.NotNull(SuggestedPresets.GetById(SuggestedPresets.FlightId));
 
         // Top-level list and per-preset widget collections reject runtime mutation.
         var topList = Assert.IsAssignableFrom<IList<LayoutPreset>>(all);
@@ -62,23 +60,23 @@ public sealed class PresetStoreTests : IDisposable
 
         var custom = new LayoutPreset(
             Id: "user-slot-1",
-            Name: "My Bounty Layout",
-            RoleKey: RoleModeDetector.CombatSecurityEscort,
-            Tab: "systems",
+            Name: "My Flight Layout",
+            RoleKey: RoleModeDetector.Flight,
+            Tab: "flight",
             Widgets:
             [
-                new("systems-countermeasures", true, WidgetSize.L, 2),
-                new("systems-shields-arcs", true, WidgetSize.M, 0),
-                new("systems-doors-locks", false, WidgetSize.S, 1)
+                new("flight-weapons-cm", true, WidgetSize.L, 2),
+                new("flight-shields-hull", true, WidgetSize.M, 0),
+                new("flight-power-doors", false, WidgetSize.S, 1)
             ],
             IsSuggested: true, // Store forces user presets to IsSuggested = false.
-            SourceSuggestedId: SuggestedPresets.CombatSecurityEscortId);
+            SourceSuggestedId: SuggestedPresets.FlightId);
 
         var saved = store.SaveUserPreset(custom);
         Assert.False(saved.IsSuggested);
-        Assert.Equal("systems-shields-arcs", saved.Widgets[0].WidgetId);
-        Assert.Equal("systems-doors-locks", saved.Widgets[1].WidgetId);
-        Assert.Equal("systems-countermeasures", saved.Widgets[2].WidgetId);
+        Assert.Equal("flight-shields-hull", saved.Widgets[0].WidgetId);
+        Assert.Equal("flight-power-doors", saved.Widgets[1].WidgetId);
+        Assert.Equal("flight-weapons-cm", saved.Widgets[2].WidgetId);
 
         var loaded = store.LoadUserPresets();
         var item = Assert.Single(loaded);
@@ -105,7 +103,7 @@ public sealed class PresetStoreTests : IDisposable
     public void ResetToSuggested_RestoresFactoryDefaults()
     {
         var store = new PresetStore(_presetsPath);
-        var original = SuggestedPresets.GetById(SuggestedPresets.FlightPilotId)!;
+        var original = SuggestedPresets.GetById(SuggestedPresets.FlightId)!;
 
         // Save a user override using the same ID.
         var modified = original with
@@ -116,7 +114,7 @@ public sealed class PresetStoreTests : IDisposable
         store.SaveUserPreset(modified);
         Assert.Single(store.LoadUserPresets());
 
-        var restored = store.ResetToSuggested(SuggestedPresets.FlightPilotId);
+        var restored = store.ResetToSuggested(SuggestedPresets.FlightId);
         Assert.NotNull(restored);
         Assert.True(restored!.IsSuggested);
         Assert.Equal(original.Name, restored.Name);
@@ -124,7 +122,7 @@ public sealed class PresetStoreTests : IDisposable
         Assert.Empty(store.LoadUserPresets());
 
         // Factory collection remains untouched.
-        Assert.Equal(original.Widgets, SuggestedPresets.GetById(SuggestedPresets.FlightPilotId)!.Widgets);
+        Assert.Equal(original.Widgets, SuggestedPresets.GetById(SuggestedPresets.FlightId)!.Widgets);
         Assert.Null(store.ResetToSuggested("does-not-exist"));
     }
 
@@ -217,6 +215,66 @@ public sealed class PresetStoreTests : IDisposable
         Assert.False(store.ImportPresetJson("{not-json").Succeeded);
 
         Assert.Empty(store.LoadUserPresets());
+    }
+
+    [Fact]
+    public void SuggestedPresets_AllWidgetIdsExistInTargetTabViewSkeleton()
+    {
+        var viewsDir = FindHostViewsDirectory();
+        var viewCardsByTab = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var tab in new[] { "flight", "turret", "mining", "salvage", "onfoot" })
+        {
+            var js = File.ReadAllText(Path.Combine(viewsDir, $"{tab}.js"));
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (Match m in Regex.Matches(js, @"buildCard\([^;]*?,\s*""([a-z0-9-]+)"",\s*""[SML]""\)"))
+            {
+                ids.Add(m.Groups[1].Value);
+            }
+
+            foreach (Match m in Regex.Matches(js, @"dataset\.widgetId\s*=\s*""([a-z0-9-]+)"""))
+            {
+                ids.Add(m.Groups[1].Value);
+            }
+
+            foreach (Match m in Regex.Matches(js, @"actionWidgetId:\s*""([a-z0-9-]+)"""))
+            {
+                ids.Add(m.Groups[1].Value);
+            }
+
+            viewCardsByTab[tab] = ids;
+        }
+
+        foreach (var preset in SuggestedPresets.All)
+        {
+            Assert.True(
+                viewCardsByTab.TryGetValue(preset.Tab, out var tabWidgetIds),
+                $"Preset '{preset.Id}' references unknown tab '{preset.Tab}'.");
+
+            foreach (var widget in preset.Widgets)
+            {
+                Assert.True(
+                    tabWidgetIds!.Contains(widget.WidgetId),
+                    $"Suggested preset '{preset.Id}' (tab '{preset.Tab}') references widgetId '{widget.WidgetId}' not present in '{preset.Tab}.js' ({string.Join(", ", tabWidgetIds)}).");
+            }
+        }
+    }
+
+    private static string FindHostViewsDirectory()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, "src", "C5CNet.Host", "wwwroot", "views");
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+            dir = dir.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not locate src/C5CNet.Host/wwwroot/views.");
     }
 
     public void Dispose()

@@ -3,16 +3,16 @@
 **One screen to see everything. Zero alt-tabs. Zero profile hijacking.**  
 An open, modular, free & non-commercial Star Citizen companion platform built for pilots, crews, and orgs—powered strictly by Star Citizen's official Telemetry API (`127.0.0.1:2942`, passphrase-protected), read-only local files, `/showlocation` coordinates, and passive USB input.
 
-> **Status:** `v0.1 VERIFIED` · **`v0.2` Ready for Live Smoke Test (`T-02.13`)** *(Core gRPC bridge, extended `FLT-04`/`FLT-05`/`FLT-07` hero HUDs, holdable §4 actions, static Stream Deck HTTP API, 6-digit PIN LAN pairing, snap-grid layout presets & pop-outs, and `AUTH REQUIRED` inline banner complete; `155/155` offline tests + Release publish passing — see [`TASK-INDEX.md`](docs/03-dev-specs/TASK-INDEX.md))*  
+> **Status:** `v0.1 VERIFIED` · **`v0.2` (App + LAN) Ready for Live Re-Test (`T-02.13`)** · **`v0.2b` (Official Native Stream Deck + Plugin) Docs Locked** *(Core gRPC bridge, 5-way 1:1 `On Foot / Flight / Turret / Mining / Salvage` tabs/roles/presets, unified 123-field `SdkFieldCatalog`, holdable §4 actions, 6-digit PIN LAN pairing, direct-typing snap-grid layout presets & pop-outs (`ADR-020`), and `AUTH REQUIRED` inline banner complete; `164/164` offline tests + Release publish passing — see [`TASK-INDEX.md`](docs/03-dev-specs/TASK-INDEX.md))*  
 > **SC Baseline:** Star Citizen Alpha 5.0 (*New Horizons*) · `cig-oss/starcitizen-sdk` (exact SHA in [`PIN.md`](third_party/starcitizen-sdk/PIN.md))  
 > **Operating Mode:** Single Operator — AI-Agent Development (**Claude Code CLI** & **Gemini Antigravity**)
 
 ---
 
 ## Core Design Goals
-- **Zero-Focus Monitor 2 Cockpit (`WS_EX_NOACTIVATE`):** Click switches, pins, and tabs without losing flight controls in Star Citizen (Borderless mode).
+- **Monitor 2 Cockpit Dashboard (`ADR-020`):** Glanceable live 5-role cockpit (`On Foot`, `Flight`, `Turret`, `Mining`, `Salvage`) with standard Windows keyboard/mouse UX for direct typing and layout editing. *(True zero-Alt-Tab in-flight control lives in **LAN Phone/Tablet**, **Native Stream Deck (`v0.2b`)**, **HOTAS (`v0.5`)**, and **Voice (`v0.6`)**; cross-monitor focus tricks are shelved under `DRP-FOC-01` pending future research `R-01`.)*
 - **Unified Dock-or-Overlay Boxes (`UX-01`, candidate):** Same component docked on Monitor 2 or floating over Monitor 1—max 1 overlay host per monitor, click-through vs. no-focus interactive, and kept strictly separate from **Stream Deck**.
-- **Static Stream Deck Control:** Local HTTP endpoints with static profiles that never auto-switch behind your back.
+- **Static Stream Deck Plugin (`ADR-005` / `ADR-019`):** Official MIT-licensed `.streamDeckPlugin` with native dropdowns & Stream Deck + dial/touch-strip support talking over local `127.0.0.1` — zero third-party plugins and never auto-switches your profiles.
 - **Universal LAN Tablet / iPad UI:** Same web interface accessible over Wi-Fi via QR pairing.
 - **HOTAS / HOSAS Intelligence:** Press-to-identify lookup, mode-filtered cheat sheets, Flight-Inhibit cross-check, drift monitor, and `actionmaps.xml` patch vault.
 - **Optional Local / BYOK Voice (`dIKta.me`):** Zero forced subscriptions.
@@ -32,6 +32,7 @@ An open, modular, free & non-commercial Star Citizen companion platform built fo
 | [`.claude/skills/sc-telemetry-compliance/`](.claude/skills/sc-telemetry-compliance/SKILL.md) | Portable CIG Telemetry & Compliance Skill *(mirrored to `.agent/skills/`)* |
 | [`docs/03-dev-specs/SESSION-LEDGER.md`](docs/03-dev-specs/SESSION-LEDGER.md) | Active milestone, blockers & cross-session handoff state |
 | [`docs/03-dev-specs/TASK-INDEX.md`](docs/03-dev-specs/TASK-INDEX.md) | Whole-project task map (`v0.1 → v0.8`) & granular `v0.1` session cards |
+| [`docs/03-dev-specs/BUG-LEDGER.md`](docs/03-dev-specs/BUG-LEDGER.md) | Living bug ledger (`BUG-001+`) & parked research items (`R-01`) |
 | [`docs/03-dev-specs/ADR-LOG.md`](docs/03-dev-specs/ADR-LOG.md) | Locked & proposed Architectural Decision Records |
 | [`docs/03-dev-specs/NON-GOALS-GRAVEYARD.md`](docs/03-dev-specs/NON-GOALS-GRAVEYARD.md) | Rejected & CIG-blocked patterns (do not rebuild) |
 | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | Third-party licenses & notices (incl. `third_party/starcitizen-sdk/`) |
@@ -51,8 +52,8 @@ dotnet publish src/C5CNet.Host/C5CNet.Host.csproj -c Release --no-restore -m:1
 ---
 
 ## Current Roadmap Snapshot
-1. **Completed (`v0.1` + `v0.2` Code Complete):** [`MOD-01`](docs/03-dev-specs/specs/MOD-01-TELEMETRY-CORE.md), [`MOD-02`](docs/03-dev-specs/specs/MOD-02-HOST-SHELL-WEBUI.md), [`MOD-03`](docs/03-dev-specs/specs/MOD-03-ACTION-DISCOVERY.md), and [`MOD-04`](docs/03-dev-specs/specs/MOD-04-STREAMDECK-LAYOUTS.md) (`T-02.1`–`T-02.12b`) verified offline (`155/155` tests, `0` warnings, Release publish green; awaiting `T-02.13` 10-min live Star Citizen verification).
-2. **Next (`v0.3` Planned — Unlocks after `T-02.13`):** [`MOD-03`](docs/03-dev-specs/specs/MOD-03-ACTION-DISCOVERY.md) & [`ROADMAP-MILESTONES.md`](docs/03-dev-specs/ROADMAP-MILESTONES.md) (`/showlocation` anchor + Satnav, POIs, aUEC/hr ledger, event timers). Dedicated UI/UX visual polish & optional org feedback run after core tech (`v0.8`).
+1. **Completed (`v0.1` Verified · `v0.2` App + LAN Code Complete):** [`MOD-01`](docs/03-dev-specs/specs/MOD-01-TELEMETRY-CORE.md), [`MOD-02`](docs/03-dev-specs/specs/MOD-02-HOST-SHELL-WEBUI.md), [`MOD-03`](docs/03-dev-specs/specs/MOD-03-ACTION-DISCOVERY.md), and [`MOD-04`](docs/03-dev-specs/specs/MOD-04-STREAMDECK-LAYOUTS.md) (`T-02.1`–`T-02.12d`, `ADR-020`) verified offline (`164/164` tests, `0` warnings, Release publish green; ready for expanded `T-02.13` live test).
+2. **Next (`v0.2b` Planned — Official Stream Deck + Plugin):** [`MOD-04b-STREAMDECK-PLUGIN.md`](docs/03-dev-specs/specs/MOD-04b-STREAMDECK-PLUGIN.md) & [`v0.2b-TASKS.md`](docs/03-dev-specs/tasks/v0.2b-TASKS.md) — decouple Stream Deck out of **Settings & LAN** and ship a first-party double-clickable MIT `.streamDeckPlugin` (`T-02b.1`–`T-02b.6`), followed by `v0.3` (`/showlocation` Satnav, POIs, aUEC/hr ledger). Dedicated UI/UX visual polish & optional org feedback run after core tech (`v0.8`).
 3. **Full Sequence (`v0.1 → v0.8`):** See [`docs/03-dev-specs/ROADMAP-MILESTONES.md`](docs/03-dev-specs/ROADMAP-MILESTONES.md).
 
 ---

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using C5CNet.Core.Telemetry;
 
 namespace C5CNet.Core.Config;
 
@@ -37,7 +38,7 @@ public sealed class SettingsStore
             var settings = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
             if (settings is not null)
             {
-                return settings;
+                return Sanitize(settings);
             }
         }
         catch (JsonException)
@@ -74,6 +75,30 @@ public sealed class SettingsStore
             }
             throw;
         }
+    }
+
+    private static AppSettings Sanitize(AppSettings settings)
+    {
+        var host = LoopbackGuard.IsLoopbackHost(settings.Host)
+            ? settings.Host.Trim()
+            : AppSettings.DefaultHost;
+        var port = settings.Port is >= 1 and <= 65535
+            ? settings.Port
+            : AppSettings.DefaultPort;
+        var lanPort = settings.LanPort is >= 0 and <= 65535
+            ? settings.LanPort
+            : AppSettings.DefaultLanPort;
+        var activePresetId = string.IsNullOrWhiteSpace(settings.ActivePresetId)
+            ? null
+            : settings.ActivePresetId.Trim();
+
+        return settings with
+        {
+            Host = host,
+            Port = port,
+            LanPort = lanPort,
+            ActivePresetId = activePresetId
+        };
     }
 
     private void BackupCorruptFile()

@@ -361,7 +361,7 @@ public sealed class EndToEndOfflineTests : IDisposable
         Assert.NotNull(frame.Turret);
         Assert.Equal("MajorFlashing", frame.Flight!.Annunciators!.Cool);
         Assert.Equal("12", fieldCatalog.Evaluate("wpn_decoys", frame).DisplayText);
-        Assert.Equal(RoleModeDetector.TurretCrew, RoleModeDetector.Detect(frame));
+        Assert.Equal(RoleModeDetector.Turret, RoleModeDetector.Detect(frame));
 
         var refreshJson = await bridge.HandleMessageAsync("""{"id":"10","command":"refreshActions"}""");
         using (var doc = JsonDocument.Parse(refreshJson))
@@ -416,7 +416,7 @@ public sealed class EndToEndOfflineTests : IDisposable
 
         // Presets save/export/import/reset via DesktopBridge
         var savePresetJson = await bridge.HandleMessageAsync(
-            """{"id":"11","command":"saveUserPreset","payload":{"preset":{"id":"user-e2e-turret","name":"E2E Turret","roleKey":"Turret / Crew","tab":"turret","widgets":[{"widgetId":"turret-station-hud","visible":true,"size":"L","order":0}],"isSuggested":false,"sourceSuggestedId":"suggested-turret-crew"},"activate":true}}""");
+            """{"id":"11","command":"saveUserPreset","payload":{"preset":{"id":"user-e2e-turret","name":"E2E Turret","roleKey":"Turret","tab":"turret","widgets":[{"widgetId":"turret-station-hud","visible":true,"size":"L","order":0}],"isSuggested":false,"sourceSuggestedId":"suggested-turret"},"activate":true}}""");
         using (var saveDoc = JsonDocument.Parse(savePresetJson))
         {
             Assert.True(saveDoc.RootElement.GetProperty("ok").GetBoolean());
@@ -444,12 +444,12 @@ public sealed class EndToEndOfflineTests : IDisposable
             Assert.False(invalidImportDoc.RootElement.GetProperty("ok").GetBoolean());
         }
 
-        var resetJson = await bridge.HandleMessageAsync("""{"id":"13","command":"resetToSuggestedPreset","payload":{"id":"suggested-turret-crew"}}""");
+        var resetJson = await bridge.HandleMessageAsync("""{"id":"13","command":"resetToSuggestedPreset","payload":{"id":"suggested-turret"}}""");
         using (var resetDoc = JsonDocument.Parse(resetJson))
         {
             Assert.True(resetDoc.RootElement.GetProperty("ok").GetBoolean());
         }
-        Assert.Equal(8, SuggestedPresets.All.Count);
+        Assert.Equal(5, SuggestedPresets.All.Count);
 
         // Redaction sweep across /api/state, /api/actions, bootstrap, and SnapshotExporter
         simulateLanClient = false;

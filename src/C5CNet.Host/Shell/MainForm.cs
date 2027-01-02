@@ -15,7 +15,8 @@ using Microsoft.Web.WebView2.WinForms;
 namespace C5CNet.Host.Shell;
 
 /// <summary>
-/// Zero-focus desktop host window (<c>WS_EX_NOACTIVATE</c>) hosting a single <see cref="WebView2"/> instance.
+/// Standard Monitor 2 desktop host window (<c>ADR-020</c>) hosting a single <see cref="WebView2"/> instance
+/// with native keyboard activation for direct text input.
 /// </summary>
 public sealed class MainForm : Form
 {
@@ -51,7 +52,7 @@ public sealed class MainForm : Form
         <body>
           <div class="card">
             <h1>C5CNet Desktop Host</h1>
-            <p>WebView2 initialized in zero-focus mode (WS_EX_NOACTIVATE).</p>
+            <p>WebView2 initialized cleanly.</p>
             <p class="disclaimer">Unofficial community tool for Star Citizen. Not affiliated with Cloud Imperium Games.</p>
           </div>
         </body>
@@ -77,6 +78,8 @@ public sealed class MainForm : Form
     private string? _lanBindAddress;
     private Task? _framePumpTask;
     private int _actionRefreshInFlight;
+    private int _asyncShutdownStarted;
+    private bool _asyncShutdownCompleted;
 
     public MainForm(
         SettingsStore settingsStore,
@@ -137,29 +140,6 @@ public sealed class MainForm : Form
         ApplySavedWindowBounds(initialSettings);
     }
 
-    protected override CreateParams CreateParams
-    {
-        get
-        {
-            var cp = base.CreateParams;
-            cp.ExStyle = WindowStyles.ApplyNoActivate(cp.ExStyle);
-            return cp;
-        }
-    }
-
-    protected override bool ShowWithoutActivation => true;
-
-    protected override void WndProc(ref Message m)
-    {
-        if (m.Msg == WindowStyles.WM_MOUSEACTIVATE)
-        {
-            m.Result = (IntPtr)WindowStyles.MA_NOACTIVATE;
-            return;
-        }
-
-        base.WndProc(ref m);
-    }
-
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
@@ -170,7 +150,59 @@ public sealed class MainForm : Form
     {
         SaveCurrentWindowBounds();
         _shutdownCts.Cancel();
+
+        if (!_asyncShutdownCompleted)
+        {
+            e.Cancel = true;
+            if (Interlocked.CompareExchange(ref _asyncShutdownStarted, 1, 0) == 0)
+            {
+                _ = ShutdownAndCloseAsync();
+            }
+            return;
+        }
+
         base.OnFormClosing(e);
+    }
+
+    private async Task ShutdownAndCloseAsync()
+    {
+        try
+        {
+            _telemetryClient.StateChanged -= OnTelemetryStateChanged;
+            if (_webView.CoreWebView2 is not null)
+            {
+                _webView.CoreWebView2.WebMessageReceived -= OnWebMessageReceived;
+                _webView.CoreWebView2.Stop();
+            }
+
+            var stopTasks = new List<Task>
+            {
+                _telemetryClient.DisposeAsync().AsTask()
+            };
+
+            var server = _webServer;
+            _webServer = null;
+            if (server is not null)
+            {
+                server.OnUiPageRequested -= OnWebServerUiPageRequested;
+                server.OnPairingChanged -= OnWebServerPairingChanged;
+                stopTasks.Add(server.DisposeAsync().AsTask());
+            }
+
+            await Task.WhenAny(Task.WhenAll(stopTasks), Task.Delay(TimeSpan.FromSeconds(3))).ConfigureAwait(true);
+        }
+        catch
+        {
+            // Never block window exit on shutdown cleanup errors.
+        }
+        finally
+        {
+            _asyncShutdownCompleted = true;
+            if (!IsDisposed)
+            {
+                Close();
+            }
+        }
     }
 
     protected override void Dispose(bool disposing)
@@ -185,13 +217,16 @@ public sealed class MainForm : Form
             }
 
             _actionService.Dispose();
-            _telemetryClient.DisposeAsync().AsTask().GetAwaiter().GetResult();
-            if (_webServer is not null)
+            if (!_asyncShutdownCompleted)
             {
-                _webServer.OnUiPageRequested -= OnWebServerUiPageRequested;
-                _webServer.OnPairingChanged -= OnWebServerPairingChanged;
-                _webServer.DisposeAsync().AsTask().GetAwaiter().GetResult();
-                _webServer = null;
+                _telemetryClient.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                if (_webServer is not null)
+                {
+                    _webServer.OnUiPageRequested -= OnWebServerUiPageRequested;
+                    _webServer.OnPairingChanged -= OnWebServerPairingChanged;
+                    _webServer.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                    _webServer = null;
+                }
             }
 
             _serverGate.Dispose();
@@ -411,7 +446,9 @@ public sealed class MainForm : Form
 
         if (settings.LanEnabled && server is { IsListening: true })
         {
-            if (!string.IsNullOrWhiteSpace(_lanBindAddress))
+            var hasLanBinding = !string.IsNullOrWhiteSpace(_lanBindAddress) &&
+                server.BoundUrls.Any(u => u.Contains(_lanBindAddress, StringComparison.OrdinalIgnoreCase));
+            if (hasLanBinding)
             {
                 lanUrl = $"http://{_lanBindAddress}:{port}/";
                 lanQrSvg = QrCodeHelper.GenerateSvg(lanUrl);
@@ -459,15 +496,19 @@ public sealed class MainForm : Form
             {
                 Port = settings.LanPort,
                 LanEnabled = settings.LanEnabled && _lanBindAddress is not null,
-                LanBindAddress = _lanBindAddress
+                LanBindAddress = _lanBindAddress,
+                FallbackToEphemeralLoopbackOnPortCollision = true
             };
 
             var server = new LocalWebServer(
                 options,
                 BuildServerState,
+                sanitizer: SanitizeHttpPayload,
                 actionService: _actionService,
                 pairingService: _pairingService,
-                fieldCatalog: _fieldCatalog);
+                fieldCatalog: _fieldCatalog,
+                presetStore: _presetStore,
+                settingsProvider: _settingsStore.Load);
             server.OnUiPageRequested += OnWebServerUiPageRequested;
             server.OnPairingChanged += OnWebServerPairingChanged;
             await server.StartAsync(cancellationToken).ConfigureAwait(false);
@@ -477,6 +518,17 @@ public sealed class MainForm : Form
         {
             _serverGate.Release();
         }
+    }
+
+    private static string SanitizeHttpPayload(string json)
+    {
+        if (json.Contains("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+            json.Contains("Users", StringComparison.OrdinalIgnoreCase))
+        {
+            return SnapshotExporter.Redact(json, passphraseToRedact: null);
+        }
+
+        return json;
     }
 
     private void OnWebServerPairingChanged(int pairedClientCount)

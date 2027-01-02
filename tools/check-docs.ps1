@@ -63,4 +63,24 @@ if ($regHits) {
     Pass "No ConnectedMock / Demo Simulator regressions in src/ or specs/"
 }
 
+# 4. .agent/skills/sc-telemetry-compliance and .claude/skills/sc-telemetry-compliance stay mirrored
+$agentSkillRoot = Join-Path $root '.agent\skills\sc-telemetry-compliance'
+$claudeSkillRoot = Join-Path $root '.claude\skills\sc-telemetry-compliance'
+if ((Test-Path -LiteralPath $agentSkillRoot) -and (Test-Path -LiteralPath $claudeSkillRoot)) {
+    $agentFiles = Get-ChildItem -LiteralPath $agentSkillRoot -Recurse -File -Force |
+        Sort-Object FullName |
+        ForEach-Object { "$($_.FullName.Substring($agentSkillRoot.Length + 1)):$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash)" }
+    $claudeFiles = Get-ChildItem -LiteralPath $claudeSkillRoot -Recurse -File -Force |
+        Sort-Object FullName |
+        ForEach-Object { "$($_.FullName.Substring($claudeSkillRoot.Length + 1)):$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash)" }
+    $skillDiff = Compare-Object -ReferenceObject $agentFiles -DifferenceObject $claudeFiles
+    if ($skillDiff) {
+        Fail "Skill mirror drift between .agent/skills/sc-telemetry-compliance and .claude/skills/sc-telemetry-compliance"
+    } else {
+        Pass "CIG compliance skill mirror (.agent <-> .claude) is in sync"
+    }
+} else {
+    Fail "Missing .agent or .claude sc-telemetry-compliance skill directory"
+}
+
 if ($failed) { exit 1 } else { exit 0 }

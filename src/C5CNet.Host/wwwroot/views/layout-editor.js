@@ -195,7 +195,6 @@ export function renderPresetToolbar(barEl, state, handlers) {
         <select id="preset-select" class="preset-select"></select>
         <div class="preset-bar-actions desktop-only">
           <input id="preset-name-input" type="text" class="preset-name-input" maxlength="48" placeholder="Custom preset name..." />
-          <button id="btn-paste-preset-name" type="button" class="btn btn-secondary">Paste Name</button>
           <button id="btn-save-preset" type="button" class="btn btn-primary">Save Custom</button>
           <button id="btn-delete-preset" type="button" class="btn btn-danger">Delete</button>
           <button id="btn-reset-preset" type="button" class="btn btn-secondary">Reset to Suggested</button>
@@ -207,7 +206,6 @@ export function renderPresetToolbar(barEl, state, handlers) {
         <div class="preset-json-head">
           <strong id="preset-json-title">Preset JSON</strong>
           <div class="action-row">
-            <button id="btn-paste-preset-json" type="button" class="btn btn-secondary hidden">Paste JSON</button>
             <button id="btn-copy-preset-json" type="button" class="btn btn-secondary hidden">Copy JSON</button>
             <button id="btn-submit-import-json" type="button" class="btn btn-primary hidden">Import Preset</button>
             <button id="btn-close-preset-json" type="button" class="btn btn-secondary">Close</button>
@@ -223,26 +221,11 @@ export function renderPresetToolbar(barEl, state, handlers) {
     const jsonTitle = barEl.querySelector("#preset-json-title");
     const jsonTextarea = barEl.querySelector("#preset-json-textarea");
     const jsonError = barEl.querySelector("#preset-json-error");
-    const btnPasteJson = barEl.querySelector("#btn-paste-preset-json");
     const btnCopy = barEl.querySelector("#btn-copy-preset-json");
     const btnSubmitImport = barEl.querySelector("#btn-submit-import-json");
 
     selectEl?.addEventListener("change", () => {
       handlers.onSelectPreset?.(selectEl.value);
-    });
-
-    barEl.querySelector("#btn-paste-preset-name")?.addEventListener("click", async () => {
-      const text = await handlers.onPasteClipboardText?.();
-      if (text && nameInput) {
-        nameInput.value = text.slice(0, 48);
-      }
-    });
-
-    btnPasteJson?.addEventListener("click", async () => {
-      const text = await handlers.onPasteClipboardText?.();
-      if (text && jsonTextarea && !jsonTextarea.readOnly) {
-        jsonTextarea.value = text;
-      }
     });
 
     barEl.querySelector("#btn-save-preset")?.addEventListener("click", () => {
@@ -264,7 +247,6 @@ export function renderPresetToolbar(barEl, state, handlers) {
       jsonTextarea.value = json;
       jsonTextarea.readOnly = true;
       btnCopy.classList.remove("hidden");
-      btnPasteJson?.classList.add("hidden");
       btnSubmitImport.classList.add("hidden");
       jsonError.classList.add("hidden");
       jsonPanel.classList.remove("hidden");
@@ -275,7 +257,6 @@ export function renderPresetToolbar(barEl, state, handlers) {
       jsonTextarea.value = "";
       jsonTextarea.readOnly = false;
       btnCopy.classList.add("hidden");
-      btnPasteJson?.classList.remove("hidden");
       btnSubmitImport.classList.remove("hidden");
       jsonError.classList.add("hidden");
       jsonPanel.classList.remove("hidden");

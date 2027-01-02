@@ -229,6 +229,15 @@ input[type="password"], input[type="text"] {
   color: var(--text-muted);
 }
 
+.feedback-bar {
+  margin-top: 0;
+  padding: 6px 16px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  color: #93c5fd;
+  font-size: 12px;
+}
+
 .warning-banner {
   margin-top: 10px;
   padding: 8px 10px;

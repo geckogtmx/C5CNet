@@ -46,7 +46,7 @@ function buildTurretSkeleton(cardsHost) {
   // Pilot G-Load & Boost Warning Indicators
   const dynamicsCard = document.createElement("div");
   dynamicsCard.className = "card";
-  dynamicsCard.dataset.widgetId = "turret-countermeasures";
+  dynamicsCard.dataset.widgetId = "turret-gload-boost";
   dynamicsCard.dataset.defaultSize = "M";
   dynamicsCard.innerHTML = `<h2 class="card-title">Pilot G-Load &amp; Boost Warnings</h2>`;
   const dynStack = document.createElement("div");
@@ -57,8 +57,8 @@ function buildTurretSkeleton(cardsHost) {
     createBarGauge({ id: "boost_reserves", label: "Boost Reserves", cadence: "fast" }),
     createStatusBadge({ id: "boost_engaged", label: "Boost Active", cadence: "fast" }),
     createStatusBadge({ id: "boost_critical", label: "Boost Critical", cadence: "fast" }),
-    createBarGauge({ id: "hull_health", label: "Hull Integrity", cadence: "fast" }),
-    createBarGauge({ id: "shield_level", label: "Shield Level", cadence: "fast" })
+    createBarGauge({ id: "hull", label: "Hull Integrity", cadence: "fast" }),
+    createBarGauge({ id: "shields", label: "Shield Level", cadence: "fast" })
   );
   dynamicsCard.appendChild(dynStack);
 

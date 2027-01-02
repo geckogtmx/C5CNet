@@ -4,7 +4,7 @@
 > **Rule:** Only `v0.1` is expanded to granular cards right now. Expand `v0.2+` after `v0.1` passes its live Star Citizen smoke test.  
 > **Legend:** `[ ]` Pending · `[~]` In Progress · `[x]` Verified · `[!]` Blocked
 
-**Next Task:** `T-02.13` *(see [`tasks/v0.2-TASKS.md`](tasks/v0.2-TASKS.md))*
+**Next Task:** `T-02.13` *(see [`tasks/v0.2-TASKS.md`](tasks/v0.2-TASKS.md) & [`BUG-LEDGER.md`](BUG-LEDGER.md))*
 
 ---
 
@@ -64,7 +64,25 @@
 | `T-02.11` | `[x]` | Stream Deck endpoint builder panel & LAN tablet PIN-pairing modal (`CTRL-03`, `ADR-018`) | `T-02.8` | `streamdeck.js` `200`, zero passphrase leak |
 | `T-02.12` | `[x]` | Offline E2E tests, security/compliance sweep, `check-docs.ps1` & `Release` publish | `T-02.9`, `T-02.10`, `T-02.11` | Full Release build + tests + `check-docs.ps1` PASS |
 | `T-02.12b` | `[x]` | Hardening pass (auto-action sync, zero-focus paste, pop-out URL & LAN fallback) | `T-02.12` | Fallback, paste & E2E green + publish PASS |
-| `T-02.13` | `[ ]` | **Human Gate:** 10-min live SC (`v0.2`) smoke test (cursor-lock Stream Deck/LAN, presets) | `T-02.12b` | Operator marks `v0.2 VERIFIED` |
+| `T-02.12c` | `[x]` | Pre-gate audit remediation (catalog/preset parity, role, DPAPI, shutdown, UX) | `T-02.12b` | All 11 audit items fixed + tests & publish PASS |
+| `T-02.12d` | `[x]` | `T-02.13` fixes (`BUG-001..004`, `ADR-020`: drop `WS_EX_NOACTIVATE`, 5-tab/role/preset 1:1, Settings drawer) | `T-02.12c` | All 4 bugs fixed + tests & publish PASS |
+| `T-02.13` | `[ ]` | **Human Gate:** Expanded live SC (`v0.2` App + LAN) full-feature test across all 5 tabs/roles | `T-02.12d` | Operator marks `v0.2 VERIFIED` |
+
+---
+
+## `v0.2b` — Official C5CNet Stream Deck + Plugin (Decoupled From LAN)
+
+**Task Sheet:** [`tasks/v0.2b-TASKS.md`](tasks/v0.2b-TASKS.md) · **Spec:** [`MOD-04b`](specs/MOD-04b-STREAMDECK-PLUGIN.md)  
+**`ADR-005` & `ADR-019` ACCEPTED · Native MIT `.streamDeckPlugin` · Zero third-party plugins · Zero profile hijack.**
+
+| ID | Status | Task (1 Short Session Each) | Depends On | Key Exit Gate |
+| :--- | :---: | :--- | :--- | :--- |
+| `T-02b.1` | `[ ]` | Decouple Stream Deck UI out of **Settings & LAN** (`ADR-019`) | `T-02.13` | Clean Passphrase + LAN drawer only; API intact |
+| `T-02b.2` | `[ ]` | `C5CNet.StreamDeckPlugin` scaffold, `manifest.json` & loopback SSE/HTTP transport | `T-02b.1` | Schema valid, `127.0.0.1` only, SSE reconnect green |
+| `T-02b.3` | `[ ]` | `SC Action Button` (LCD Key & Dial Push) + live action dropdown Property Inspector | `T-02b.2` | §4 1:1 tap/hold (`<= 10s`) & feedback tests green |
+| `T-02b.4` | `[ ]` | `SC Telemetry & SD+ Dial` (Touch Strip / Key) & `Monitor 2 Page Switcher` | `T-02b.2` | Threshold gauges, Touch Strip & `/api/ui/page` green |
+| `T-02b.5` | `[ ]` | Packager script (`.streamDeckPlugin`), offline E2E, `check-docs.ps1` & CIG 6-point audit | `T-02b.3`, `T-02b.4` | Archive builds cleanly + all tests & checks PASS |
+| `T-02b.6` | `[ ]` | **Human Gate:** 5-min live Stream Deck + cockpit test (native dropdowns, dial & Touch Strip) | `T-02b.5` | Operator marks `v0.2b VERIFIED` |
 
 ---
 
@@ -78,3 +96,4 @@
 | **`v0.6` — Voice & Alerts (`dIKta.me`)** | `T-06.x` | Optional local/BYOK PTT voice & spoken alerts (`VOX-01`, `HPT-01`), §4 explicit-intent guard, offline fallback. | `tasks/v0.6-TASKS.md` |
 | **`v0.7` — Social, Org & Optional Plugins** | `T-07.x` | Manual Discord beacons, Ed25519-signed `feed.json` (`SOC-01..03`, `COL-01..03`), optional plugins (`CORE-01`, `BRG-01`, `OCR-01`). | `tasks/v0.7-TASKS.md` |
 | **`v0.8` — UI/UX Design Pass & `v1.0` Public MIT Release** | `T-08.x` | Dedicated UI/UX visual polish, RAM/GPU tuning, portable `.zip` + SHA-256 checksums, license audit, final CIG 6-point pass, 2-hour mixed playtest. | `tasks/v0.8-TASKS.md` |
+| **Parked Research — Cross-Monitor Input** | `R-01` | Research-only: investigate whether any EAC-safe mechanism (e.g., Interaction Mode `F`, modifier-key hold, or Windows input trick) can let Monitor 2 accept clicks without stealing SC focus (`ADR-020` / `DRP-FOC-01`). | `BUG-LEDGER.md` |

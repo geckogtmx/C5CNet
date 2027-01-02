@@ -15,10 +15,11 @@
       </div>
 
       <nav class="tabs" role="tablist" aria-label="Telemetry Views">
-        <button id="tab-flight" class="tab-btn active" role="tab" aria-selected="true" data-tab="flight">FLIGHT</button>
-        <button id="tab-systems" class="tab-btn" role="tab" aria-selected="false" data-tab="systems">SYSTEMS</button>
+        <button id="tab-onfoot" class="tab-btn active" role="tab" aria-selected="true" data-tab="onfoot">ON FOOT</button>
+        <button id="tab-flight" class="tab-btn" role="tab" aria-selected="false" data-tab="flight">FLIGHT</button>
         <button id="tab-turret" class="tab-btn" role="tab" aria-selected="false" data-tab="turret">TURRET</button>
-        <button id="tab-onfoot" class="tab-btn" role="tab" aria-selected="false" data-tab="onfoot">ON FOOT</button>
+        <button id="tab-mining" class="tab-btn" role="tab" aria-selected="false" data-tab="mining">MINING</button>
+        <button id="tab-salvage" class="tab-btn" role="tab" aria-selected="false" data-tab="salvage">SALVAGE</button>
       </nav>
 
       <div class="topbar-status">
@@ -40,12 +41,12 @@
         </button>
         <span id="connection-badge" class="badge badge-disconnected">DISCONNECTED</span>
         <button id="drawer-toggle" class="btn btn-secondary desktop-only hidden" type="button" aria-expanded="false">
-          Settings &amp; LAN
+          Settings
         </button>
       </div>
     </header>
 
-    <section id="desktop-drawer" class="drawer desktop-only hidden" aria-label="Desktop Controls">
+    <section id="desktop-drawer" class="drawer hidden" aria-label="Desktop Controls">
       <div class="drawer-grid">
         <div class="panel">
           <h3>Telemetry Passphrase (DPAPI Encrypted)</h3>
@@ -96,16 +97,18 @@
 
         <div id="streamdeck-panel" class="panel"></div>
       </div>
-      <div id="bridge-feedback" class="feedback-line" aria-live="polite"></div>
     </section>
+
+    <div id="bridge-feedback" class="feedback-line feedback-bar hidden" role="status" aria-live="polite"></div>
 
     <section id="preset-manager-bar" class="preset-bar hidden" aria-label="Layout Preset Manager"></section>
 
     <main id="view-root" class="view-root">
-      <section id="view-flight" class="tab-panel" role="tabpanel" aria-labelledby="tab-flight"></section>
-      <section id="view-systems" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-systems"></section>
+      <section id="view-onfoot" class="tab-panel" role="tabpanel" aria-labelledby="tab-onfoot"></section>
+      <section id="view-flight" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-flight"></section>
       <section id="view-turret" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-turret"></section>
-      <section id="view-onfoot" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-onfoot"></section>
+      <section id="view-mining" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-mining"></section>
+      <section id="view-salvage" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-salvage"></section>
     </main>
 
     <footer class="footer">

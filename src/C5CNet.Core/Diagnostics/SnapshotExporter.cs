@@ -61,7 +61,7 @@ public sealed partial class SnapshotExporter
         return outputPath;
     }
 
-    internal static string Redact(string content, string? passphraseToRedact)
+    public static string Redact(string content, string? passphraseToRedact = null)
     {
         var result = content;
 

@@ -87,11 +87,11 @@ Star Citizen gives you a massive amount of live ship, pilot, and server data—b
 ### 4. Controls, Layout Customization, Stream Deck & Multi-Device
 | ID | Feature | Description | Status | CIG Compliance |
 | :--- | :--- | :--- | :--- | :--- |
-| `CTRL-01` | **Clickable Standalone PC Screen (Zero Focus Loss)** | Click any MFD button, POI marker, or tab on Monitor 2 (`WS_EX_NOACTIVATE`) without stealing focus from Star Citizen. | `CORE-BASELINE` | `LOCAL-ONLY` |
+| `CTRL-01` | **Standalone Monitor 2 PC Dashboard (`ADR-020`)** | Glanceable Monitor 2 cockpit display with standard Windows keyboard/mouse UX (direct typing in inputs & layout editing). *(Zero-focus `WS_EX_NOACTIVATE` shelved per `ADR-020` / `DRP-FOC-01` pending future research `R-01`; zero-Alt-Tab control uses LAN Tablet, Stream Deck, HOTAS, and Voice.)* | `CORE-BASELINE` | `LOCAL-ONLY` |
 | `CTRL-02` | **Dynamic Action Auto-Discovery** | Queries `ListTriggerableActions` on connect to discover safe non-combat switches (incl. safe holdable actions up to 10 s), adapting automatically to future SC patches. All `TriggerGameAction` calls strictly require direct player input (§4). | `CORE-BASELINE` | `LOCAL-ONLY` (§4 direct trigger) |
-| `CTRL-03` | **Native Stream Deck Support (Zero Profile Hijack)** | Fast local HTTP endpoints so any Stream Deck model (+ knobs, Mobile iPad, XL, Mini) flips pages or fires switches—with static profiles that never auto-switch behind your back. | `CORE-BASELINE` | `LOCAL-ONLY` |
+| `CTRL-03` | **Native Stream Deck Plugin (Zero Profile Hijack)** | First-party MIT `.streamDeckPlugin` (`C5CNet.StreamDeckPlugin`) speaking over local `127.0.0.1` endpoints so any Stream Deck model (+ Touch Strip/dials, XL, Mini) configures keys, dials, live labels, and Monitor 2 page switches via native dropdowns—completely decoupled from LAN QR settings and never auto-switching profiles behind your back (`ADR-005`, `ADR-019`). | `CORE-BASELINE` | `LOCAL-ONLY` |
 | `CTRL-04` | **Browser & Tablet / iPad Mode** | Toggle local network sharing with QR pairing to run the exact same modular cockpit in iPad Safari / Android tablets. | `CORE-BASELINE` | `LOCAL-ONLY` (LAN) |
-| `CTRL-05` | **Layout Editor & Community Presets ("60% Rule")** | Hide any panel (others expand cleanly), drag/resize grids, pop tabs into separate windows, export/share role presets (Pilot, Miner, Hauler, Turret, Minimal). | `CORE-BASELINE` | `LOCAL-ONLY` |
+| `CTRL-05` | **Layout Editor & Community Presets ("60% Rule")** | Hide any panel (others expand cleanly), drag/resize grids, pop tabs into separate windows, export/share 1:1 role presets (`On Foot`, `Flight`, `Turret`, `Mining`, `Salvage`). | `CORE-BASELINE` | `LOCAL-ONLY` |
 
 ### 5. Community & Org Social (Pluggable & Strictly §5 Compliant)
 | ID | Feature | Description | Status | CIG Compliance |
@@ -192,13 +192,13 @@ Star Citizen gives you a massive amount of live ship, pilot, and server data—b
 - **Universal Web UI (`HTML / CSS / JS + Three.js`):** One UI codebase powering Monitor 2, local browser, iPad Safari, and Android tablets.
 - **Two-Tier Widget & Preset Model (All 65 Feature IDs Preserved):**
   - **Tier 1 — Auto-Mapped Legal SDK Catalog (`Pre-Approved Foundation`):** Parses `sc-field-catalog/fields.toml` + dynamic `ListTriggerableActions` into generic draggable/hideable boxes (*Number, Bar, Badge, Sparkline, Text, Action Toggle Button*) alongside ~8–10 **bespoke hero widgets** (*Shield Arcs, Door Lock Map, Flight Strip, QT Progress, Server-vs-Client FPS, Countermeasures*). Powered by a simple **snap-grid Control Panel** (S/M/L sizes, hide/show, opacity, 1-click Dock ↔ Overlay if `UX-01` wins) and tiered refresh rates (`20 Hz` fast flight / `2–5 Hz` slow vitals/wallet).
-  - **Read-Only Suggested Presets vs. User Preset Memories:** Ships clean factory presets (**`On-Foot`, `Flight / Pilot`, `Combat / Security / Escort`, `Turret / Crew`, `Mining`, `Salvage`, `Hauling`, `Minimal`**) kept strictly separate from saved **User Preset Slots** (`Slot 1..N`, *"Reset to Suggested"*) so app patches never overwrite custom layouts. Includes a toggleable **`Auto-Role Switch: ON/OFF`** on Monitor 2 while keeping **Stream Deck (`CTRL-03`) strictly static**.
+  - **Read-Only Suggested Presets vs. User Preset Memories (`ADR-020`):** Ships 5 clean 1:1 factory presets matching the 5 Monitor 2 tabs & detected roles (**`On Foot`, `Flight`, `Turret`, `Mining`, `Salvage`**) kept strictly separate from saved **User Preset Slots** (`Slot 1..N`, *"Reset to Suggested"*) so app patches never overwrite custom layouts. Includes a toggleable **`Auto-Role Switch: ON/OFF`** on Monitor 2 while keeping **Stream Deck (`CTRL-03`) strictly static**.
   - **Tier 2 — Heavy Non-Telemetry Systems (`Round 1 Org Vote`):** 3D Map, Satnav, Stick Intel, Voice AI, Industrial/Crafting/Cargo, Combat Logs, OCR, Checklists, Debrief Card, Ticket Bundle, Beacons/Org Gate, and Bridges—built only if promoted by community vote.
 - **Offline Testing Harness:** Use CIG's official `sc-telemetry-mock` (`cig-oss/starcitizen-sdk`) strictly inside the automated test project so AI agents verify modules without launching Star Citizen. Zero demo simulator or fake data in the shipped app (`DRP-SIM-01`).
 - **Data Flow:**
   1. *Inputs:* Star Citizen (`127.0.0.1:2942` gRPC w/ Passphrase, Borderless), `/showlocation` clipboard, read-only `Game.log` & `actionmaps.xml`, passive USB sticks (`Vortice.DirectInput`).
   2. *Local Core Host (`.NET 8`):* Telemetry & action whitelist client, Satnav dead-reckoning math, `pois.json` & layout storage, optional `Game.log` reader, Stream Deck HTTP endpoints, optional REST/SSE/WS & MQTT plugins, `SocialProvider` (manual only), optional `dIKta.me` voice hook.
-  3. *Monitor 2 Shell (`WebView2` with `WS_EX_NOACTIVATE`):* Clickable zero-focus cockpit display.
+  3. *Monitor 2 Shell (`WebView2`, `ADR-020`):* Standard Windows desktop cockpit display with direct keyboard typing and layout editing.
   4. *External LAN/USB Devices:* Stream Deck static profiles, iPad/tablet browser via QR pairing.
 
 ---
@@ -210,7 +210,8 @@ Star Citizen gives you a massive amount of live ship, pilot, and server data—b
 | Version | Milestone Focus | Single-Operator Manual Smoke Test |
 | :--- | :--- | :--- |
 | **v0.1** | Core gRPC bridge (passphrase, reconnect, mock mode), non-activating Monitor 2 window, iPad/browser LAN mode, Vitals, Flight HUD, Door Locks, Server-vs-Client FPS strip | Click Monitor 2 while flying in Borderless (game stays focused); open UI on tablet; export frame dump. |
-| **v0.2** | Dynamic `ListTriggerableActions` auto-discovery, Stream Deck static HTTP endpoints, drag/resize Layout Editor + JSON presets, Shields, Weapons, Countermeasures, Turret Mode | Toggle landing gear/lights via Monitor 2 & Stream Deck without keybinds; build a slim 60% layout. |
+| **v0.2** | Dynamic `ListTriggerableActions` auto-discovery, zero-focus Systems/Weapons/Turret HUDs, PIN-paired LAN tablet controls, drag/resize Layout Editor + JSON presets | Toggle switches/doors/weapons via Monitor 2 & PIN-paired LAN phone without Alt+Tab; build a slim 60% layout |
+| **v0.2b** | Official native C5CNet `.streamDeckPlugin` (Action Button, Telemetry/Touch Strip Dial, Page Flipper) + clean decoupling from Settings & LAN | Double-click plugin into Elgato Stream Deck +, pick actions/dials from native dropdowns, and fire cursor-locked switches with zero profile hijack |
 | **v0.3** | Clipboard `/showlocation` watcher, `pois.json` manager w/ OM notes, auto Last-Death pin, 20–30 Hz Dead-Reckoning Satnav, aUEC/hr profit ledger | Drop POI, quantum away, return using Satnav; verify Last-Death pin & profit calc. |
 | **v0.4** | Three.js Stanton/Pyro/Nyx 3D Map, multi-stop route planner, copyright-safe procedural 3D ship hulls | Plot multi-stop route across moons/stations and inspect 3D damage overlay. |
 | **v0.5** | HOTAS/HOSAS Stick Visualizer, `actionmaps.xml` parser, `Vortice.DirectInput` Press-to-Identify, mode-filtered cheat-sheet, Flight-Inhibit cross-check, drift monitor, patch backup vault | Pull physical stick triggers to see bindings; trigger Speed-Limiter inhibit alert; create backup vault. |

@@ -7,28 +7,26 @@ public sealed record RoleDetectionResult(
     bool IsManualOverride);
 
 /// <summary>
-/// Pure deterministic cockpit role detector (<c>FLT-07</c>).
+/// Pure deterministic cockpit role detector (<c>FLT-07</c>, <c>ADR-020</c>).
+/// Maps live Star Citizen Alpha 5.0 telemetry 1:1 onto the 5 Monitor 2 tabs/presets:
+/// <see cref="OnFoot"/>, <see cref="Flight"/>, <see cref="Turret"/>, <see cref="Mining"/>, and <see cref="Salvage"/>.
 /// Never sends <c>TriggerGameAction</c> calls; drives Monitor 2 display layout selection only.
 /// </summary>
 public static class RoleModeDetector
 {
-    public const string OnFoot = "On-Foot";
-    public const string FlightPilot = "Flight / Pilot";
-    public const string CombatSecurityEscort = "Combat / Security / Escort";
-    public const string TurretCrew = "Turret / Crew";
+    public const string OnFoot = "On Foot";
+    public const string Flight = "Flight";
+    public const string Turret = "Turret";
     public const string Mining = "Mining";
     public const string Salvage = "Salvage";
-    public const string Hauling = "Hauling";
 
     private static readonly IReadOnlyList<string> SupportedRoles =
     [
         OnFoot,
-        FlightPilot,
-        CombatSecurityEscort,
-        TurretCrew,
+        Flight,
+        Turret,
         Mining,
-        Salvage,
-        Hauling
+        Salvage
     ];
 
     public static string Detect(TelemetryFrame? frame, string? manualOverride = null)
@@ -37,7 +35,7 @@ public static class RoleModeDetector
     public static RoleDetectionResult DetectDetailed(TelemetryFrame? frame, string? manualOverride = null)
     {
         if (!string.IsNullOrWhiteSpace(manualOverride) &&
-            SupportedRoles.FirstOrDefault(r => string.Equals(r, manualOverride, StringComparison.OrdinalIgnoreCase)) is { } matchedOverride)
+            SupportedRoles.FirstOrDefault(r => string.Equals(r, manualOverride.Trim(), StringComparison.OrdinalIgnoreCase)) is { } matchedOverride)
         {
             return new RoleDetectionResult(
                 Role: matchedOverride,
@@ -48,14 +46,14 @@ public static class RoleModeDetector
 
         if (frame is null)
         {
-            return new RoleDetectionResult(FlightPilot, "No telemetry frame", IsInGame: false, IsManualOverride: false);
+            return new RoleDetectionResult(Flight, "No telemetry frame", IsInGame: false, IsManualOverride: false);
         }
 
         var isInGame = frame.Game is null || string.Equals(frame.Game.State, "InGame", StringComparison.OrdinalIgnoreCase);
         if (!isInGame)
         {
             return new RoleDetectionResult(
-                FlightPilot,
+                Flight,
                 $"Game state is {frame.Game!.State}",
                 IsInGame: false,
                 IsManualOverride: false);
@@ -64,14 +62,8 @@ public static class RoleModeDetector
         var actor = frame.Actor;
         var flight = frame.Flight;
 
-        if (frame.Turret is not null ||
-            string.Equals(actor?.OperatorMode, "Turret", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(actor?.CrewRole, "Gunner", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(actor?.CrewRole, "Crew", StringComparison.OrdinalIgnoreCase))
-        {
-            return new RoleDetectionResult(TurretCrew, "Manned turret or crew station active", IsInGame: true, IsManualOverride: false);
-        }
-
+        // 1. Mining & Salvage operator modes take priority over turret/seat checks
+        //    so multi-crew mining turrets (e.g. MOLE) and salvage stations map accurately.
         if (string.Equals(actor?.OperatorMode, "Mining", StringComparison.OrdinalIgnoreCase))
         {
             return new RoleDetectionResult(Mining, "Mining operator mode active", IsInGame: true, IsManualOverride: false);
@@ -82,6 +74,16 @@ public static class RoleModeDetector
             return new RoleDetectionResult(Salvage, "Salvage operator mode active", IsInGame: true, IsManualOverride: false);
         }
 
+        // 2. Actual gunnery turret operation only — do NOT classify Captain / Co-Pilot / MFD
+        //    stations (CrewRole == "Crew") as Turret.
+        if (frame.Turret is not null ||
+            string.Equals(actor?.OperatorMode, "Turret", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(actor?.CrewRole, "Gunner", StringComparison.OrdinalIgnoreCase))
+        {
+            return new RoleDetectionResult(Turret, "Manned turret or gunner seat active", IsInGame: true, IsManualOverride: false);
+        }
+
+        // 3. On Foot / EVA when not controlling a vehicle.
         if (flight is null &&
             (string.Equals(actor?.Locomotion, "OnFoot", StringComparison.OrdinalIgnoreCase) ||
              string.Equals(actor?.Locomotion, "EVA", StringComparison.OrdinalIgnoreCase)))
@@ -89,22 +91,16 @@ public static class RoleModeDetector
             return new RoleDetectionResult(OnFoot, $"Actor locomotion is {actor!.Locomotion}", IsInGame: true, IsManualOverride: false);
         }
 
-        if (string.Equals(actor?.OperatorMode, "Combat", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(actor?.OperatorMode, "Missile", StringComparison.OrdinalIgnoreCase) ||
-            (flight is not null && string.Equals(flight.MasterMode, "SCM", StringComparison.OrdinalIgnoreCase)) ||
-            (flight?.Annunciators is { } ann &&
-             (ann.Hit is "MajorOn" or "MajorFlashing" || ann.Misl is "MajorOn" or "MajorFlashing")))
-        {
-            return new RoleDetectionResult(CombatSecurityEscort, "SCM or combat/missile mode active", IsInGame: true, IsManualOverride: false);
-        }
-
+        // 4. Pilot seats (including SCM Gunnery/Combat, Missile, NAV, Quantum, Scanning)
+        //    and Captain / Co-Pilot / Crew MFD stations all map to Flight.
         if (flight is not null ||
             string.Equals(actor?.CrewRole, "Pilot", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(actor?.CrewRole, "Crew", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(actor?.Locomotion, "Seated", StringComparison.OrdinalIgnoreCase))
         {
-            return new RoleDetectionResult(FlightPilot, "Vehicle pilot flight active", IsInGame: true, IsManualOverride: false);
+            return new RoleDetectionResult(Flight, "Vehicle pilot or bridge/captain seat active", IsInGame: true, IsManualOverride: false);
         }
 
-        return new RoleDetectionResult(FlightPilot, "Default fallback role", IsInGame: true, IsManualOverride: false);
+        return new RoleDetectionResult(Flight, "Default fallback role", IsInGame: true, IsManualOverride: false);
     }
 }

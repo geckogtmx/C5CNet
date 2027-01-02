@@ -8,6 +8,7 @@ using System.Threading.Channels;
 using C5CNet.Core.Actions;
 using C5CNet.Core.Catalog;
 using C5CNet.Core.Config;
+using C5CNet.Core.Layout;
 using C5CNet.Core.Telemetry;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -28,6 +29,7 @@ public sealed record LocalWebServerOptions
     public string? LanBindAddress { get; init; }
     public string WwwRootPath { get; init; } = Path.Combine(AppContext.BaseDirectory, "wwwroot");
     public int MaxSseHz { get; init; } = 20;
+    public bool FallbackToEphemeralLoopbackOnPortCollision { get; init; }
 }
 
 /// <summary>
@@ -109,6 +111,8 @@ public sealed class LocalWebServer : IAsyncDisposable
     private readonly ActionService? _actionService;
     private readonly LanPairingService? _pairingService;
     private readonly SdkFieldCatalog _fieldCatalog;
+    private readonly PresetStore? _presetStore;
+    private readonly Func<AppSettings>? _settingsProvider;
     private readonly Action<UiPageRequest>? _onUiPageRequested;
     private readonly object _subscribersLock = new();
     private readonly List<Channel<byte[]>> _subscribers = [];
@@ -123,7 +127,9 @@ public sealed class LocalWebServer : IAsyncDisposable
         ActionService? actionService = null,
         LanPairingService? pairingService = null,
         SdkFieldCatalog? fieldCatalog = null,
-        Action<UiPageRequest>? onUiPageRequested = null)
+        Action<UiPageRequest>? onUiPageRequested = null,
+        PresetStore? presetStore = null,
+        Func<AppSettings>? settingsProvider = null)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _stateProvider = stateProvider ?? throw new ArgumentNullException(nameof(stateProvider));
@@ -132,6 +138,8 @@ public sealed class LocalWebServer : IAsyncDisposable
         _pairingService = pairingService;
         _fieldCatalog = fieldCatalog ?? SdkFieldCatalog.Default;
         _onUiPageRequested = onUiPageRequested;
+        _presetStore = presetStore;
+        _settingsProvider = settingsProvider;
 
         if (_options.MaxSseHz <= 0 || _options.MaxSseHz > 20)
         {
@@ -214,7 +222,7 @@ public sealed class LocalWebServer : IAsyncDisposable
             TryParsePrivateIpv4(_options.LanBindAddress, out lanIp);
         }
 
-        var host = BuildKestrelHost(lanIp);
+        var host = BuildKestrelHost(lanIp, _options.Port);
         _shutdownCts = new CancellationTokenSource();
         string? warning = null;
 
@@ -226,7 +234,7 @@ public sealed class LocalWebServer : IAsyncDisposable
         {
             host.Dispose();
             warning = $"LAN interface {lanIp}:{_options.Port} unavailable; running loopback only (127.0.0.1:{_options.Port}).";
-            host = BuildKestrelHost(null);
+            host = BuildKestrelHost(null, _options.Port);
             try
             {
                 await host.StartAsync(cancellationToken).ConfigureAwait(false);
@@ -234,17 +242,29 @@ public sealed class LocalWebServer : IAsyncDisposable
             catch (Exception innerEx) when (IsAddressInUse(innerEx))
             {
                 host.Dispose();
-                _shutdownCts.Dispose();
-                _shutdownCts = null;
-                return HandlePortCollision();
+                var fallback = await TryStartEphemeralFallbackAsync(cancellationToken).ConfigureAwait(false);
+                if (fallback is null)
+                {
+                    _shutdownCts.Dispose();
+                    _shutdownCts = null;
+                    return HandlePortCollision();
+                }
+
+                (host, warning) = fallback.Value;
             }
         }
         catch (Exception ex) when (IsAddressInUse(ex))
         {
             host.Dispose();
-            _shutdownCts.Dispose();
-            _shutdownCts = null;
-            return HandlePortCollision();
+            var fallback = await TryStartEphemeralFallbackAsync(cancellationToken).ConfigureAwait(false);
+            if (fallback is null)
+            {
+                _shutdownCts.Dispose();
+                _shutdownCts = null;
+                return HandlePortCollision();
+            }
+
+            (host, warning) = fallback.Value;
         }
 
         _host = host;
@@ -266,15 +286,41 @@ public sealed class LocalWebServer : IAsyncDisposable
         return new LocalWebServerStartResult(true, BoundPort, BoundUrls, LastWarning);
     }
 
-    private IWebHost BuildKestrelHost(IPAddress? lanIp)
+    private async Task<(IWebHost Host, string Warning)?> TryStartEphemeralFallbackAsync(CancellationToken cancellationToken)
+    {
+        if (!_options.FallbackToEphemeralLoopbackOnPortCollision || _options.Port == 0)
+        {
+            return null;
+        }
+
+        var fallbackHost = BuildKestrelHost(null, port: 0);
+        try
+        {
+            await fallbackHost.StartAsync(cancellationToken).ConfigureAwait(false);
+            var boundAddr = fallbackHost.Services.GetRequiredService<IServer>()
+                .Features.Get<IServerAddressesFeature>()?.Addresses.FirstOrDefault();
+            var boundPort = boundAddr is not null && Uri.TryCreate(boundAddr, UriKind.Absolute, out var uri)
+                ? uri.Port
+                : 0;
+            var msg = $"Port {_options.Port} is already in use; running Monitor 2 on loopback port {boundPort} only (LAN & default port {_options.Port} unavailable).";
+            return (fallbackHost, msg);
+        }
+        catch
+        {
+            fallbackHost.Dispose();
+            return null;
+        }
+    }
+
+    private IWebHost BuildKestrelHost(IPAddress? lanIp, int port)
     {
         return new WebHostBuilder()
             .UseKestrel(kestrel =>
             {
-                kestrel.Listen(IPAddress.Loopback, _options.Port);
+                kestrel.Listen(IPAddress.Loopback, port);
                 if (lanIp is not null)
                 {
-                    kestrel.Listen(lanIp, _options.Port);
+                    kestrel.Listen(lanIp, port);
                 }
             })
             .Configure(app => app.Run(HandleRequestAsync))
@@ -425,6 +471,12 @@ public sealed class LocalWebServer : IAsyncDisposable
             return;
         }
 
+        if (string.Equals(path, "/api/presets", StringComparison.OrdinalIgnoreCase))
+        {
+            await HandleGetPresetsAsync(context, HttpMethods.IsHead(method)).ConfigureAwait(false);
+            return;
+        }
+
         if (path.StartsWith("/api/field/", StringComparison.OrdinalIgnoreCase))
         {
             var rawFieldSegment = path["/api/field/".Length..];
@@ -447,24 +499,25 @@ public sealed class LocalWebServer : IAsyncDisposable
     {
         var actions = _actionService?.CachedActions ?? Array.Empty<ActionDescriptor>();
         var groups = _actionService?.GetGroupedActions() ?? Array.Empty<ActionCategoryGroup>();
-        var fields = _fieldCatalog.All
-            .Select(d => new FieldCatalogItemDto(
-                d.Id,
-                d.Label,
-                d.LongLabel,
-                d.Unit,
-                d.Kind,
-                d.CadenceTier,
-                d.ToggleActionName,
-                d.InvertToggle))
-            .ToArray();
 
         var payload = new ActionsCatalogResponse(
             Actions: actions,
             Groups: groups,
-            Fields: fields,
+            Fields: _fieldCatalog.All,
             RefreshError: _actionService?.LastRefreshError,
             ServerTimeUtc: DateTimeOffset.UtcNow);
+
+        await WriteJsonAsync(context, StatusCodes.Status200OK, payload, isHead: isHead).ConfigureAwait(false);
+    }
+
+    private async Task HandleGetPresetsAsync(HttpContext context, bool isHead)
+    {
+        var settings = _settingsProvider?.Invoke();
+        var payload = new PresetsCatalogResponse(
+            SuggestedPresets: SuggestedPresets.All,
+            UserPresets: _presetStore?.LoadUserPresets() ?? Array.Empty<LayoutPreset>(),
+            ActivePresetId: settings?.ActivePresetId,
+            AutoRoleSwitchEnabled: settings?.AutoRoleSwitchEnabled ?? false);
 
         await WriteJsonAsync(context, StatusCodes.Status200OK, payload, isHead: isHead).ConfigureAwait(false);
     }
@@ -888,21 +941,17 @@ public sealed class LocalWebServer : IAsyncDisposable
     private sealed record PairResponse(string Token);
     private sealed record TriggerActionRequest(long? HoldMs);
     private sealed record ActionTriggerResponse(bool Succeeded, string Status, string ActionName, string? Message = null);
-    private sealed record FieldCatalogItemDto(
-        string Id,
-        string Label,
-        string LongLabel,
-        string? Unit,
-        SdkFieldKind Kind,
-        CadenceTier CadenceTier,
-        string? ToggleActionName,
-        bool InvertToggle);
     private sealed record ActionsCatalogResponse(
         IReadOnlyList<ActionDescriptor> Actions,
         IReadOnlyList<ActionCategoryGroup> Groups,
-        IReadOnlyList<FieldCatalogItemDto> Fields,
+        IReadOnlyList<SdkFieldDefinition> Fields,
         string? RefreshError,
         DateTimeOffset ServerTimeUtc);
+    private sealed record PresetsCatalogResponse(
+        IReadOnlyList<LayoutPreset> SuggestedPresets,
+        IReadOnlyList<LayoutPreset> UserPresets,
+        string? ActivePresetId,
+        bool AutoRoleSwitchEnabled);
     private sealed record UiPageResponse(bool Ok, string? Tab, string? PresetId);
     private sealed record ErrorResponse(string Error, int? RetryAfterSeconds = null);
 

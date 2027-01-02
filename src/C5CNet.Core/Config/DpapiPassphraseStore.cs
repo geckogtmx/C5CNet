@@ -13,11 +13,13 @@ public sealed class DpapiPassphraseStore : IPassphraseStore
     private static readonly byte[] Entropy = Encoding.ASCII.GetBytes("C5CNet.Telemetry.Passphrase.v1");
 
     private readonly string _filePath;
+    private readonly TimeProvider _timeProvider;
 
-    public DpapiPassphraseStore(string filePath)
+    public DpapiPassphraseStore(string filePath, TimeProvider? timeProvider = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         _filePath = filePath;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public bool HasPassphrase => File.Exists(_filePath);
@@ -74,15 +76,42 @@ public sealed class DpapiPassphraseStore : IPassphraseStore
             return null;
         }
 
-        var encrypted = File.ReadAllBytes(_filePath);
-        var plainBytes = ProtectedData.Unprotect(encrypted, Entropy, DataProtectionScope.CurrentUser);
         try
         {
-            return Encoding.ASCII.GetString(plainBytes);
+            var encrypted = File.ReadAllBytes(_filePath);
+            var plainBytes = ProtectedData.Unprotect(encrypted, Entropy, DataProtectionScope.CurrentUser);
+            try
+            {
+                return ValidateAndNormalize(Encoding.ASCII.GetString(plainBytes));
+            }
+            finally
+            {
+                Array.Clear(plainBytes);
+            }
         }
-        finally
+        catch (Exception ex) when (ex is CryptographicException or ArgumentException)
         {
-            Array.Clear(plainBytes);
+            QuarantineCorruptFile();
+            return null;
+        }
+    }
+
+    private void QuarantineCorruptFile()
+    {
+        try
+        {
+            if (!File.Exists(_filePath))
+            {
+                return;
+            }
+
+            var stamp = _timeProvider.GetUtcNow().ToString("yyyyMMddHHmmss");
+            var backupPath = $"{_filePath}.{stamp}.corrupt";
+            File.Move(_filePath, backupPath, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Ignore quarantine failure on locked filesystem; caller treats passphrase as unset.
         }
     }
 

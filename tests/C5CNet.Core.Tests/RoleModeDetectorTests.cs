@@ -7,7 +7,7 @@ namespace C5CNet.Core.Tests;
 public sealed class RoleModeDetectorTests
 {
     [Fact]
-    public void Detect_TransitionsAcrossOnFootFlightCombatAndTurret()
+    public void Detect_TransitionsAcrossOnFootFlightTurretMiningAndSalvage()
     {
         var onFoot = TelemetryFrameMapper.Map(new TelemetryStreamResponse
         {
@@ -19,7 +19,7 @@ public sealed class RoleModeDetectorTests
         });
         Assert.Equal(RoleModeDetector.OnFoot, RoleModeDetector.Detect(onFoot));
 
-        var flightPilot = TelemetryFrameMapper.Map(new TelemetryStreamResponse
+        var flightNav = TelemetryFrameMapper.Map(new TelemetryStreamResponse
         {
             Game = new GameFrame { State = GameState.InGame },
             Vehicle = new VehicleFrame
@@ -42,9 +42,10 @@ public sealed class RoleModeDetectorTests
                 }
             }
         });
-        Assert.Equal(RoleModeDetector.FlightPilot, RoleModeDetector.Detect(flightPilot));
+        Assert.Equal(RoleModeDetector.Flight, RoleModeDetector.Detect(flightNav));
 
-        var combat = TelemetryFrameMapper.Map(new TelemetryStreamResponse
+        // Live Star Citizen Alpha 5.0 reports OperatorMode.Combat by default while in SCM Gunnery in the pilot seat.
+        var flightScmGunnery = TelemetryFrameMapper.Map(new TelemetryStreamResponse
         {
             Game = new GameFrame { State = GameState.InGame },
             Vehicle = new VehicleFrame
@@ -67,7 +68,7 @@ public sealed class RoleModeDetectorTests
                 }
             }
         });
-        Assert.Equal(RoleModeDetector.CombatSecurityEscort, RoleModeDetector.Detect(combat));
+        Assert.Equal(RoleModeDetector.Flight, RoleModeDetector.Detect(flightScmGunnery));
 
         var turret = TelemetryFrameMapper.Map(new TelemetryStreamResponse
         {
@@ -83,7 +84,72 @@ public sealed class RoleModeDetectorTests
                 }
             }
         });
-        Assert.Equal(RoleModeDetector.TurretCrew, RoleModeDetector.Detect(turret));
+        Assert.Equal(RoleModeDetector.Turret, RoleModeDetector.Detect(turret));
+    }
+
+    [Fact]
+    public void Detect_CaptainCrewMfdSeatMapsToFlight_NotTurret()
+    {
+        var captainSeat = TelemetryFrameMapper.Map(new TelemetryStreamResponse
+        {
+            Game = new GameFrame { State = GameState.InGame },
+            Vehicle = new VehicleFrame
+            {
+                State = new VehicleState
+                {
+                    Name = "RSI Polaris",
+                    ClassName = "RSI_Polaris",
+                    Type = VehicleType.Spaceship
+                }
+            },
+            Actor = new ActorFrame
+            {
+                State = new ActorState
+                {
+                    Locomotion = ActorLocomotionState.Seated,
+                    CrewRole = ActorCrewRole.Crew,
+                    SeatName = "Captain Seat"
+                }
+            }
+        });
+
+        Assert.Equal(RoleModeDetector.Flight, RoleModeDetector.Detect(captainSeat));
+    }
+
+    [Fact]
+    public void Detect_MiningAndSalvageOperatorModesTakePriorityOverTurretSeat()
+    {
+        var moleMiningTurret = TelemetryFrameMapper.Map(new TelemetryStreamResponse
+        {
+            Game = new GameFrame { State = GameState.InGame },
+            Turret = new TurretFrame { LightAmplification = false },
+            Actor = new ActorFrame
+            {
+                State = new ActorState
+                {
+                    Locomotion = ActorLocomotionState.Seated,
+                    CrewRole = ActorCrewRole.Gunner,
+                    OperatorMode = ActorOperatorMode.Mining
+                }
+            }
+        });
+        Assert.Equal(RoleModeDetector.Mining, RoleModeDetector.Detect(moleMiningTurret));
+
+        var reclaimerSalvageTurret = TelemetryFrameMapper.Map(new TelemetryStreamResponse
+        {
+            Game = new GameFrame { State = GameState.InGame },
+            Turret = new TurretFrame { LightAmplification = false },
+            Actor = new ActorFrame
+            {
+                State = new ActorState
+                {
+                    Locomotion = ActorLocomotionState.Seated,
+                    CrewRole = ActorCrewRole.Gunner,
+                    OperatorMode = ActorOperatorMode.Salvage
+                }
+            }
+        });
+        Assert.Equal(RoleModeDetector.Salvage, RoleModeDetector.Detect(reclaimerSalvageTurret));
     }
 
     [Fact]
@@ -101,44 +167,10 @@ public sealed class RoleModeDetectorTests
         var fallback = RoleModeDetector.DetectDetailed(frontEnd);
         Assert.False(fallback.IsInGame);
         Assert.False(fallback.IsManualOverride);
-        Assert.Equal(RoleModeDetector.FlightPilot, fallback.Role);
+        Assert.Equal(RoleModeDetector.Flight, fallback.Role);
 
-        var overridden = RoleModeDetector.DetectDetailed(frontEnd, manualOverride: RoleModeDetector.Hauling);
+        var overridden = RoleModeDetector.DetectDetailed(frontEnd, manualOverride: RoleModeDetector.Mining);
         Assert.True(overridden.IsManualOverride);
-        Assert.Equal(RoleModeDetector.Hauling, overridden.Role);
-    }
-
-    [Fact]
-    public void Detect_DetectsMiningAndSalvageOperatorModes()
-    {
-        var mining = TelemetryFrameMapper.Map(new TelemetryStreamResponse
-        {
-            Game = new GameFrame { State = GameState.InGame },
-            Actor = new ActorFrame
-            {
-                State = new ActorState
-                {
-                    Locomotion = ActorLocomotionState.Seated,
-                    CrewRole = ActorCrewRole.Pilot,
-                    OperatorMode = ActorOperatorMode.Mining
-                }
-            }
-        });
-        Assert.Equal(RoleModeDetector.Mining, RoleModeDetector.Detect(mining));
-
-        var salvage = TelemetryFrameMapper.Map(new TelemetryStreamResponse
-        {
-            Game = new GameFrame { State = GameState.InGame },
-            Actor = new ActorFrame
-            {
-                State = new ActorState
-                {
-                    Locomotion = ActorLocomotionState.Seated,
-                    CrewRole = ActorCrewRole.Pilot,
-                    OperatorMode = ActorOperatorMode.Salvage
-                }
-            }
-        });
-        Assert.Equal(RoleModeDetector.Salvage, RoleModeDetector.Detect(salvage));
+        Assert.Equal(RoleModeDetector.Mining, overridden.Role);
     }
 }

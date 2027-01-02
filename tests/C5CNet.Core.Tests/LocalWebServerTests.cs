@@ -6,6 +6,7 @@ using System.Text.Json;
 using C5CNet.Core.Actions;
 using C5CNet.Core.Catalog;
 using C5CNet.Core.Config;
+using C5CNet.Core.Layout;
 using C5CNet.Core.Server;
 using C5CNet.Core.Telemetry;
 using Sc.Game.Telemetry.V1;
@@ -403,7 +404,7 @@ public sealed class LocalWebServerTests
 
         using var http = CreateClient(start.BoundPort);
 
-        foreach (var path in new[] { "/views/systems.js", "/views/turret.js", "/views/flight.js", "/views/onfoot.js" })
+        foreach (var path in new[] { "/views/flight.js", "/views/turret.js", "/views/mining.js", "/views/salvage.js", "/views/onfoot.js" })
         {
             using var resp = await http.GetAsync(path);
             Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
@@ -434,7 +435,8 @@ public sealed class LocalWebServerTests
             "/app.js",
             "/widgets.js",
             "/views/flight.js",
-            "/views/systems.js",
+            "/views/mining.js",
+            "/views/salvage.js",
             "/views/turret.js",
             "/views/onfoot.js",
             "/views/layout-editor.js",
@@ -945,6 +947,98 @@ public sealed class LocalWebServerTests
         Assert.Equal(HttpStatusCode.BadGateway, resp.StatusCode);
         Assert.DoesNotContain(sentinelSecret, body, StringComparison.Ordinal);
         Assert.Contains("[REDACTED]", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PortInUse_WithEphemeralFallback_BindsLoopbackAndReturnsWarning()
+    {
+        using var blocker = new TcpListener(IPAddress.Loopback, 0);
+        blocker.Start();
+        var occupiedPort = ((IPEndPoint)blocker.LocalEndpoint).Port;
+
+        await using var server = new LocalWebServer(
+            new LocalWebServerOptions
+            {
+                Port = occupiedPort,
+                FallbackToEphemeralLoopbackOnPortCollision = true
+            },
+            () => CreateSampleState());
+
+        var result = await server.StartAsync();
+
+        Assert.True(result.IsListening);
+        Assert.True(result.BoundPort > 0);
+        Assert.NotEqual(occupiedPort, result.BoundPort);
+        Assert.NotNull(result.WarningMessage);
+        Assert.Contains(occupiedPort.ToString(), result.WarningMessage, StringComparison.Ordinal);
+
+        using var http = CreateClient(result.BoundPort);
+        var resp = await http.GetAsync("/api/state");
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetPresets_ReturnsSuggestedAndUserPresetsReadOnly()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"c5cnet-srv-presets-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var presetStore = new PresetStore(Path.Combine(tempDir, "presets.json"));
+            presetStore.SaveUserPreset(new LayoutPreset(
+                Id: "user-lan-slot",
+                Name: "LAN Pilot Custom",
+                RoleKey: RoleModeDetector.Flight,
+                Tab: "flight",
+                Widgets: [new LayoutWidgetPlacement("flight-attitude-bar", true, WidgetSize.L, 0)],
+                IsSuggested: false,
+                SourceSuggestedId: SuggestedPresets.FlightId));
+
+            await using var server = new LocalWebServer(
+                new LocalWebServerOptions { Port = 0 },
+                () => CreateSampleState(),
+                presetStore: presetStore,
+                settingsProvider: () => new AppSettings { ActivePresetId = "user-lan-slot", AutoRoleSwitchEnabled = true });
+
+            var start = await server.StartAsync();
+            using var http = CreateClient(start.BoundPort);
+
+            var resp = await http.GetAsync("/api/presets");
+            Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+
+            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+            Assert.Equal(5, doc.RootElement.GetProperty("suggestedPresets").GetArrayLength());
+            Assert.Equal(1, doc.RootElement.GetProperty("userPresets").GetArrayLength());
+            Assert.Equal("user-lan-slot", doc.RootElement.GetProperty("activePresetId").GetString());
+
+            var postResp = await http.PostAsync("/api/presets", new StringContent("{}", Encoding.UTF8, "application/json"));
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, postResp.StatusCode);
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task IndexHtml_HasFiveTabsAndSettingsDrawerIsNotDesktopOnly()
+    {
+        await using var server = new LocalWebServer(
+            new LocalWebServerOptions { Port = 0, WwwRootPath = FindHostWwwRoot() },
+            () => CreateSampleState());
+
+        var start = await server.StartAsync();
+        using var http = CreateClient(start.BoundPort);
+        var html = await http.GetStringAsync("/");
+
+        foreach (var tabId in new[] { "tab-flight", "tab-turret", "tab-mining", "tab-salvage", "tab-onfoot" })
+        {
+            Assert.Contains(tabId, html, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain("tab-systems", html, StringComparison.Ordinal);
+        Assert.Contains("id=\"desktop-drawer\" class=\"drawer hidden\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Settings &amp; LAN", html, StringComparison.Ordinal);
     }
 
     private sealed class TestPassphraseStore(string passphrase) : IPassphraseStore

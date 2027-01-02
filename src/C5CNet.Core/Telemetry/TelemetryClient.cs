@@ -331,7 +331,17 @@ public sealed class TelemetryClient : IAsyncDisposable
                 RaiseStateChanged(connectingState.Value);
             }
 
-            var headers = TryCreateAuthMetadata();
+            Metadata? headers;
+            try
+            {
+                headers = TryCreateAuthMetadata();
+            }
+            catch (Exception ex) when (!runToken.IsCancellationRequested)
+            {
+                Volatile.Write(ref _lastError, $"{ex.GetType().Name}: Failed to read stored passphrase.");
+                headers = null;
+            }
+
             if (headers is null)
             {
                 var delay = HandleFailureAndResetCache(

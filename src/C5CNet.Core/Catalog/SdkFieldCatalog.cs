@@ -482,6 +482,8 @@ public sealed class SdkFieldCatalog
             f => f.Actor?.OperatorMode);
         AddEnum(new("location", "LOCATION", "Location", SdkFieldKind.Enum, CadenceTier.Slow4Hz, ZeroSentinel: "---"),
             f => f.Actor?.LocationHierarchy is { Count: > 0 } h ? h[^1] : null);
+        AddEnum(new("location_path", "LOC PATH", "Location Path", SdkFieldKind.Enum, CadenceTier.Slow4Hz, ZeroSentinel: "---"),
+            f => f.Actor?.LocationHierarchy is { Count: > 0 } h ? string.Join(" / ", h) : null);
         AddEnum(new("location_system", "SYSTEM", "Star System", SdkFieldKind.Enum, CadenceTier.Slow4Hz, ZeroSentinel: "---"),
             f => f.Actor?.LocationHierarchy is { Count: > 0 } h ? h[0] : null);
         AddEnum(new("jurisdiction", "LAW", "Jurisdiction", SdkFieldKind.Enum, CadenceTier.Slow4Hz, ZeroSentinel: "---"),
@@ -496,6 +498,10 @@ public sealed class SdkFieldCatalog
             f => f.Actor?.CrimeStat);
         AddEnum(new("player_name", "PILOT", "Player Name", SdkFieldKind.Enum, CadenceTier.Slow4Hz, ZeroSentinel: "---"),
             f => f.Actor?.PlayerName);
+        AddEnum(new("tracked_contract", "CONTRACT", "Tracked Contract", SdkFieldKind.Enum, CadenceTier.Slow4Hz, ZeroSentinel: "---"),
+            f => f.Actor?.TrackedContractTitle);
+        AddEnum(new("tracked_objective", "OBJ", "Contract Objective", SdkFieldKind.Enum, CadenceTier.Slow4Hz, ZeroSentinel: "---"),
+            f => f.Actor?.TrackedContractObjective);
 
         // Actor Environment (4 Hz)
         AddScalar(
@@ -569,6 +575,8 @@ public sealed class SdkFieldCatalog
             f => f.Diagnostics?.PacketLossPercent);
         AddScalar(new("server_fps", "SRV FPS", "Server Frame Rate", SdkFieldKind.Scalar, CadenceTier.Slow4Hz, Unit: "fps", Precision: 0),
             f => f.Diagnostics?.ServerFps);
+        AddEnum(new("shard_name", "SHARD", "Shard", SdkFieldKind.Enum, CadenceTier.Slow4Hz, ZeroSentinel: "---"),
+            f => f.Diagnostics?.ShardName);
 
         return entries;
     }

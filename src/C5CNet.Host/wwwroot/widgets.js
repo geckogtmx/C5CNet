@@ -22,110 +22,244 @@ function gaugeRatio(gauge) {
 }
 
 const DEFAULT_FIELD_SPECS = {
-  // --- Ship & Flight (Fast 20 Hz, identity Slow 4 Hz) ---
-  ship_name: { id: "ship_name", label: "SHIP", longLabel: "Ship Name", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.flight?.shipName },
-  class_name: { id: "class_name", label: "CLASS", longLabel: "Ship Class", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.flight?.className },
-  manufacturer: { id: "manufacturer", label: "MFG", longLabel: "Manufacturer", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.flight?.manufacturer },
-  vehicle_type: { id: "vehicle_type", label: "TYPE", longLabel: "Vehicle Type", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.flight?.vehicleType },
-  master_mode: { id: "master_mode", label: "MODE", longLabel: "Master Mode", kind: "enum", tier: "fast", zeroSentinel: "---", get: (f) => f?.flight?.masterMode },
-  hull_health: {
-    id: "hull_health", label: "HULL", longLabel: "Hull Health", kind: "gauge", tier: "fast",
-    unit: "%", precision: 0, transformMultiplier: 100,
-    lowThresholds: { warning: 60, danger: 35, critical: 15 },
-    get: (f) => f?.flight?.hullHealth,
-    getRatio: (f) => (typeof f?.flight?.hullHealth === "number" ? f.flight.hullHealth : null)
+  // --- Flight Instruments (Fast 20 Hz) ---
+  alt: {
+    id: "alt", label: "ALT", longLabel: "Altitude", kind: "scalar", tier: "fast",
+    unit: "m", precision: 0, highMagnitudeSentinel: 1_000_000,
+    summarize: "thousandK", summarizeThreshold: 10_000,
+    get: (f) => f?.flight?.altitudeM
   },
-  shield_level: {
-    id: "shield_level", label: "SHLD", longLabel: "Shield Level", kind: "gauge", tier: "fast",
-    unit: "%", precision: 0, transformMultiplier: 100,
-    lowThresholds: { warning: 55, danger: 30, critical: 10 },
-    get: (f) => f?.flight?.shieldLevel,
-    getRatio: (f) => (typeof f?.flight?.shieldLevel === "number" ? f.flight.shieldLevel : null)
-  },
-  speed: { id: "speed", label: "SPD", longLabel: "Speed", kind: "scalar", tier: "fast", unit: "m/s", precision: 0, get: (f) => f?.flight?.speedMps },
-  altitude: { id: "altitude", label: "ALT", longLabel: "Altitude (ASL)", kind: "scalar", tier: "fast", unit: "m", precision: 0, get: (f) => f?.flight?.altitudeM },
   radar_alt: {
-    id: "radar_alt", label: "RALT", longLabel: "Radar Altitude", kind: "scalar", tier: "fast",
-    unit: "m", precision: 0, lowThresholds: { warning: 50, danger: 20, critical: 8 },
+    id: "radar_alt", label: "R-ALT", longLabel: "Radar Altitude", kind: "scalar", tier: "fast",
+    unit: "m", precision: 1, highMagnitudeSentinel: 1_000_000,
+    lowThresholds: { warning: 50, danger: 20, critical: 8 },
     get: (f) => f?.flight?.radarAltitudeM
   },
-  v_speed: { id: "v_speed", label: "VSPD", longLabel: "Vertical Speed", kind: "scalar", tier: "fast", unit: "m/s", precision: 1, get: (f) => f?.flight?.verticalSpeedMps },
-  heading: { id: "heading", label: "HDG", longLabel: "Heading", kind: "scalar", tier: "fast", unit: "°", precision: 0, get: (f) => f?.flight?.headingDeg },
-  g_meter: {
-    id: "g_meter", label: "G", longLabel: "G-Load", kind: "scalar", tier: "fast",
-    unit: "G", precision: 2, highThresholds: { warning: 5.5, danger: 7.5, critical: 9.5 },
-    get: (f) => f?.flight?.gMeter?.current
+  vsi: {
+    id: "vsi", label: "VSI", longLabel: "Vertical Speed", kind: "scalar", tier: "fast",
+    unit: "m/s", precision: 1, deadband: 0.05,
+    get: (f) => f?.flight?.verticalSpeedMps
   },
-  hydrogen_fuel: {
-    id: "hydrogen_fuel", label: "H2", longLabel: "Hydrogen Fuel", kind: "gauge", tier: "fast",
-    unit: "%", precision: 0, transformMultiplier: 100,
-    lowThresholds: { warning: 30, danger: 15, critical: 5 },
-    get: (f) => f?.flight?.hydrogenFuel,
-    getRatio: (f) => (typeof f?.flight?.hydrogenFuel === "number" ? f.flight.hydrogenFuel : null)
+  speed: {
+    id: "speed", label: "SPEED", longLabel: "Speed", kind: "scalar", tier: "fast",
+    unit: "km/h", precision: 1, transformMultiplier: 3.6,
+    get: (f) => f?.flight?.speedMps
   },
-  quantum_fuel: {
-    id: "quantum_fuel", label: "QT FUEL", longLabel: "Quantum Fuel", kind: "gauge", tier: "fast",
-    unit: "%", precision: 0, transformMultiplier: 100,
-    lowThresholds: { warning: 25, danger: 12, critical: 4 },
-    get: (f) => f?.flight?.quantumFuel,
-    getRatio: (f) => (typeof f?.flight?.quantumFuel === "number" ? f.flight.quantumFuel : null)
+  heading: {
+    id: "heading", label: "HDG", longLabel: "Heading", kind: "scalar", tier: "fast",
+    unit: "°", precision: 1,
+    get: (f) => f?.flight?.headingDeg
   },
-  boost_reserves: {
-    id: "boost_reserves", label: "BOOST", longLabel: "Boost Reserves", kind: "gauge", tier: "fast",
-    unit: "%", precision: 0, transformMultiplier: 100,
-    lowThresholds: { warning: 25, danger: 12, critical: 5 },
-    get: (f) => f?.flight?.boostReserves,
-    getRatio: (f) => (typeof f?.flight?.boostReserves === "number" ? f.flight.boostReserves : null)
-  },
-  veh_name: { id: "veh_name", label: "SHIP", longLabel: "Vehicle Name", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.flight?.shipName },
-  veh_class: { id: "veh_class", label: "CLASS", longLabel: "Vehicle Class", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.flight?.className },
-  veh_manufacturer: { id: "veh_manufacturer", label: "MFR", longLabel: "Manufacturer", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.flight?.manufacturer },
-  veh_type: { id: "veh_type", label: "TYPE", longLabel: "Vehicle Type", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.flight?.vehicleType },
   h2_fuel: {
-    id: "h2_fuel", label: "H2 FUEL", longLabel: "Hydrogen Fuel", kind: "gauge", tier: "fast",
+    id: "h2_fuel", label: "H2 FUEL", longLabel: "Hydrogen Fuel", kind: "ratio01", tier: "fast",
     unit: "%", precision: 0, transformMultiplier: 100,
     lowThresholds: { warning: 50, danger: 20 },
-    get: (f) => f?.flight?.hydrogenFuel,
-    getRatio: (f) => (typeof f?.flight?.hydrogenFuel === "number" ? f.flight.hydrogenFuel : null)
+    get: (f) => f?.flight?.hydrogenFuel
   },
   qt_fuel: {
-    id: "qt_fuel", label: "Q FUEL", longLabel: "Quantum Fuel", kind: "gauge", tier: "fast",
+    id: "qt_fuel", label: "Q FUEL", longLabel: "Quantum Fuel", kind: "ratio01", tier: "fast",
     unit: "%", precision: 0, transformMultiplier: 100,
     lowThresholds: { warning: 50, danger: 20 },
-    get: (f) => f?.flight?.quantumFuel,
-    getRatio: (f) => (typeof f?.flight?.quantumFuel === "number" ? f.flight.quantumFuel : null)
+    get: (f) => f?.flight?.quantumFuel
   },
-  boost_engaged: { id: "boost_engaged", label: "BST ACT", longLabel: "Boost Engaged", kind: "bool", tier: "fast", boolOnWord: "BOOST", boolOffWord: "IDLE", get: (f) => f?.flight?.boostEngaged },
-  boost_critical: { id: "boost_critical", label: "BST CRIT", longLabel: "Boost Critical", kind: "bool", tier: "fast", boolOnWord: "CRITICAL", boolOffWord: "NO", get: (f) => f?.flight?.boostCritical },
+  boost_reserves: {
+    id: "boost_reserves", label: "BOOST", longLabel: "Boost Reserves", kind: "ratio01", tier: "fast",
+    precision: 2,
+    get: (f) => f?.flight?.boostReserves
+  },
+  boost_engaged: {
+    id: "boost_engaged", label: "BST ON", longLabel: "Boost Engaged", kind: "bool", tier: "fast",
+    boolOnWord: "ENGAGED", boolOffWord: "OFF",
+    get: (f) => f?.flight?.boostEngaged
+  },
+  boost_critical: {
+    id: "boost_critical", label: "BST CRIT", longLabel: "Boost Reserves Critical", kind: "bool", tier: "fast",
+    boolOnWord: "CRITICAL", boolOffWord: "NO",
+    get: (f) => f?.flight?.boostCritical
+  },
   g_current: {
     id: "g_current", label: "G", longLabel: "G-Force", kind: "scalar", tier: "fast",
     unit: "G", precision: 1, highThresholds: { warning: 5.5, danger: 7.5, critical: 9.5 },
     get: (f) => f?.flight?.gMeter?.current
   },
-  g_max: { id: "g_max", label: "G MAX", longLabel: "Peak G-Force", kind: "scalar", tier: "fast", unit: "G", precision: 1, get: (f) => f?.flight?.gMeter?.max },
-  doors_open: { id: "doors_open", label: "DOORS", longLabel: "Doors", kind: "enum", tier: "fast", toggleActionName: "v_toggle_all_doors", get: (f) => f?.flight?.doorOpenState },
-  doors_lock: { id: "doors_lock", label: "DOORLCK", longLabel: "Door Locks", kind: "enum", tier: "fast", toggleActionName: "v_toggle_all_doorlocks", get: (f) => f?.flight?.doorLockState },
-  gear: { id: "gear", label: "GEAR", longLabel: "Landing Gear", kind: "enum", tier: "fast", zeroSentinel: "---", get: (f) => f?.flight?.gearState },
-  vtol: { id: "vtol", label: "VTOL", longLabel: "VTOL State", kind: "enum", tier: "fast", zeroSentinel: "---", get: (f) => f?.flight?.vtolState },
-  lights: { id: "lights", label: "LIGHTS", longLabel: "Exterior Lights", kind: "bool", tier: "fast", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.lightsEnabled },
-  landed: { id: "landed", label: "LANDED", longLabel: "Landed", kind: "bool", tier: "fast", boolOnWord: "YES", boolOffWord: "NO", get: (f) => f?.flight?.isLanded },
-  coupled: { id: "coupled", label: "COUPLED", longLabel: "Coupled Mode", kind: "availability", tier: "fast", get: (f) => f?.flight?.coupled },
-  cruise: { id: "cruise", label: "CRUISE", longLabel: "Cruise Control", kind: "availability", tier: "fast", get: (f) => f?.flight?.cruiseMode },
-  speed_limiter: { id: "speed_limiter", label: "LIM", longLabel: "Speed Limiter", kind: "availability", tier: "fast", get: (f) => f?.flight?.speedLimiter },
-  gsafe: { id: "gsafe", label: "GSAFE", longLabel: "G-Safe", kind: "availability", tier: "fast", get: (f) => f?.flight?.gSafe },
-  esp: { id: "esp", label: "ESP", longLabel: "ESP", kind: "availability", tier: "fast", get: (f) => f?.flight?.esp },
-  qt_state: { id: "qt_state", label: "QT", longLabel: "Quantum State", kind: "enum", tier: "fast", zeroSentinel: "---", get: (f) => f?.flight?.quantumState },
-  qt_dest: { id: "qt_dest", label: "DEST", longLabel: "Quantum Destination", kind: "enum", tier: "fast", zeroSentinel: "---", get: (f) => f?.flight?.quantumDestination },
-  qt_eta: { id: "qt_eta", label: "QT ETA", longLabel: "Quantum ETA", kind: "scalar", tier: "fast", unit: "s", precision: 0, get: (f) => f?.flight?.quantumEtaSeconds },
+  g_max: {
+    id: "g_max", label: "G MAX", longLabel: "Peak G-Force", kind: "scalar", tier: "fast",
+    unit: "G", precision: 1,
+    get: (f) => f?.flight?.gMeter?.max
+  },
+
+  // --- Mechanical Flight State (Fast 20 Hz) ---
+  is_landed: {
+    id: "is_landed", label: "LANDED", longLabel: "Landed", kind: "bool", tier: "fast",
+    boolOnWord: "LND", boolOffWord: "AIR",
+    get: (f) => f?.flight?.isLanded
+  },
+  gear: {
+    id: "gear", label: "GEAR", longLabel: "Landing Gear", kind: "enum", tier: "fast",
+    toggleActionName: "v_toggle_landing_system",
+    get: (f) => f?.flight?.gearState
+  },
+  vtol: {
+    id: "vtol", label: "VTOL", longLabel: "VTOL Thrusters", kind: "enum", tier: "fast",
+    toggleActionName: "v_vtol_toggle",
+    get: (f) => f?.flight?.vtolState
+  },
+  transformation: {
+    id: "transformation", label: "XFORM", longLabel: "Transformation", kind: "enum", tier: "fast",
+    get: (f) => f?.flight?.transformationState
+  },
+
+  // --- IFCS & Flight Settings (Fast 20 Hz) ---
+  ifcs_coupled: {
+    id: "ifcs_coupled", label: "DECOUPLE", longLabel: "Decoupled Flight Mode", kind: "availability", tier: "fast",
+    toggleActionName: "v_ifcs_vector_decoupling_toggle", invertToggle: true,
+    get: (f) => f?.flight?.coupled
+  },
+  ifcs_esp: {
+    id: "ifcs_esp", label: "ESP", longLabel: "Enhanced Stick Precision", kind: "availability", tier: "fast",
+    toggleActionName: "v_ifcs_toggle_esp",
+    get: (f) => f?.flight?.esp
+  },
+  ifcs_gravity_comp: {
+    id: "ifcs_gravity_comp", label: "GRAVCOMP", longLabel: "Gravity Compensation", kind: "availability", tier: "fast",
+    toggleActionName: "v_ifcs_gravity_compensation_toggle",
+    get: (f) => f?.flight?.ifcsGravityCompensation
+  },
+  ifcs_g_safe: {
+    id: "ifcs_g_safe", label: "G-SAFE", longLabel: "G-Safe", kind: "availability", tier: "fast",
+    toggleActionName: "v_ifcs_toggle_gforce_safety",
+    get: (f) => f?.flight?.gSafe
+  },
+  ifcs_cruise: {
+    id: "ifcs_cruise", label: "CRUISE", longLabel: "Cruise Control", kind: "availability", tier: "fast",
+    toggleActionName: "v_ifcs_throttle_swap_mode",
+    get: (f) => f?.flight?.cruiseMode
+  },
+  ifcs_speed_limiter: {
+    id: "ifcs_speed_limiter", label: "SPD LIM", longLabel: "Speed Limiter", kind: "availability", tier: "fast",
+    toggleActionName: "v_ifcs_speed_limiter_toggle",
+    get: (f) => f?.flight?.speedLimiter
+  },
+  ifcs_prox_assist: {
+    id: "ifcs_prox_assist", label: "PROX", longLabel: "Proximity Assist", kind: "availability", tier: "fast",
+    toggleActionName: "v_ifcs_proximity_assist_toggle",
+    get: (f) => f?.flight?.ifcsProximityAssist
+  },
+  ifcs_prox_assist_landing: {
+    id: "ifcs_prox_assist_landing", label: "PROX LND", longLabel: "Proximity Assist (Landing)", kind: "availability", tier: "fast",
+    get: (f) => f?.flight?.ifcsProximityAssistLanding
+  },
+  ifcs_stability: {
+    id: "ifcs_stability", label: "STAB", longLabel: "Stability Assist", kind: "availability", tier: "fast",
+    toggleActionName: "v_ifcs_stability_toggle",
+    get: (f) => f?.flight?.ifcsStability
+  },
+  ifcs_core: {
+    id: "ifcs_core", label: "CORE", longLabel: "IFCS Core", kind: "availability", tier: "fast",
+    toggleActionName: "v_ifcs_core_toggle",
+    get: (f) => f?.flight?.ifcsCore
+  },
+  ifcs_wind_comp: {
+    id: "ifcs_wind_comp", label: "WINDCOMP", longLabel: "Wind Compensation", kind: "availability", tier: "fast",
+    toggleActionName: "v_ifcs_wind_compensation_toggle",
+    get: (f) => f?.flight?.ifcsWindCompensation
+  },
+  ifcs_command_behaviour: {
+    id: "ifcs_command_behaviour", label: "SURFACES", longLabel: "Command Behaviour", kind: "availability", tier: "fast",
+    toggleActionName: "v_ifcs_command_toggle",
+    get: (f) => f?.flight?.ifcsCommandBehaviour
+  },
+  ifcs_spacebrake_boost: {
+    id: "ifcs_spacebrake_boost", label: "BRK BST", longLabel: "Spacebrake Engages Boost", kind: "bool", tier: "fast",
+    get: (f) => f?.flight?.ifcsSpacebreakEnablesBoost
+  },
+  hud_adv_scm: {
+    id: "hud_adv_scm", label: "HUD SCM", longLabel: "Advanced HUD (SCM)", kind: "bool", tier: "fast",
+    get: (f) => f?.flight?.advancedHudEnabledScm
+  },
+  hud_adv_nav: {
+    id: "hud_adv_nav", label: "HUD NAV", longLabel: "Advanced HUD (NAV)", kind: "bool", tier: "fast",
+    get: (f) => f?.flight?.advancedHudEnabledNav
+  },
+  hud_labels: {
+    id: "hud_labels", label: "HUD LBL", longLabel: "Advanced HUD Labels", kind: "bool", tier: "fast",
+    get: (f) => f?.flight?.advancedHudLabels
+  },
+  course_prediction: {
+    id: "course_prediction", label: "CRS PRED", longLabel: "Course Prediction", kind: "bool", tier: "fast",
+    get: (f) => f?.flight?.coursePrediction
+  },
+  ifcs_g_safe_boost_off: {
+    id: "ifcs_g_safe_boost_off", label: "GSF BST", longLabel: "G-Safe Disabled By Boost", kind: "bool", tier: "fast",
+    get: (f) => f?.flight?.ifcsGSafeDisabledByBoost
+  },
+  flight_light_amp: {
+    id: "flight_light_amp", label: "FLT LAMP", longLabel: "Cockpit Light Amplification", kind: "bool", tier: "fast",
+    get: (f) => f?.flight?.flightLightAmplification
+  },
+
+  // --- Hull, Shields & Master Mode (Fast 20 Hz) ---
+  hull: {
+    id: "hull", label: "HULL", longLabel: "Hull Health", kind: "ratio01", tier: "fast",
+    unit: "%", precision: 0, transformMultiplier: 100,
+    lowThresholds: { warning: 60, danger: 35, critical: 15 },
+    get: (f) => f?.flight?.hullHealth
+  },
+  shields: {
+    id: "shields", label: "SHIELDS", longLabel: "Shield Level", kind: "ratio01", tier: "fast",
+    unit: "%", precision: 0, transformMultiplier: 100,
+    lowThresholds: { warning: 55, danger: 30, critical: 10 },
+    get: (f) => f?.flight?.shieldLevel
+  },
+  shield_front: {
+    id: "shield_front", label: "SHLD F", longLabel: "Front Shield", kind: "ratio01", tier: "fast",
+    unit: "%", precision: 0, transformMultiplier: 100,
+    get: (f) => (Array.isArray(f?.flight?.shieldFaces) && f.flight.shieldFaces.length > 0 ? f.flight.shieldFaces[0] : null)
+  },
+  shield_back: {
+    id: "shield_back", label: "SHLD B", longLabel: "Back Shield", kind: "ratio01", tier: "fast",
+    unit: "%", precision: 0, transformMultiplier: 100,
+    get: (f) => (Array.isArray(f?.flight?.shieldFaces) && f.flight.shieldFaces.length > 1 ? f.flight.shieldFaces[1] : null)
+  },
+  shield_left: {
+    id: "shield_left", label: "SHLD L", longLabel: "Left Shield", kind: "ratio01", tier: "fast",
+    unit: "%", precision: 0, transformMultiplier: 100,
+    get: (f) => (Array.isArray(f?.flight?.shieldFaces) && f.flight.shieldFaces.length > 2 ? f.flight.shieldFaces[2] : null)
+  },
+  shield_right: {
+    id: "shield_right", label: "SHLD R", longLabel: "Right Shield", kind: "ratio01", tier: "fast",
+    unit: "%", precision: 0, transformMultiplier: 100,
+    get: (f) => (Array.isArray(f?.flight?.shieldFaces) && f.flight.shieldFaces.length > 3 ? f.flight.shieldFaces[3] : null)
+  },
+  master_mode: {
+    id: "master_mode", label: "MODE", longLabel: "Master Mode", kind: "enum", tier: "fast",
+    wordMap: (w) => (String(w).toLowerCase() === "unknown" ? "SMP" : String(w)),
+    get: (f) => f?.flight?.masterMode
+  },
+  master_spooled: {
+    id: "master_spooled", label: "SPOOLED", longLabel: "Master Mode Spooled", kind: "bool", tier: "fast",
+    boolOnWord: "READY", boolOffWord: "SPOOLING",
+    get: (f) => f?.flight?.masterModeSpooled
+  },
+
+  // --- Quantum Travel (Fast 20 Hz) ---
+  qt_state: { id: "qt_state", label: "QT", longLabel: "Quantum Travel", kind: "enum", tier: "fast", zeroSentinel: "---", get: (f) => f?.flight?.quantumState },
+  qt_spool: { id: "qt_spool", label: "QT SPOOL", longLabel: "Quantum Spool", kind: "ratio01", tier: "fast", unit: "%", precision: 0, transformMultiplier: 100, get: (f) => f?.flight?.quantumSpoolRatio },
+  qt_calib: { id: "qt_calib", label: "QT CAL", longLabel: "Quantum Calibration", kind: "ratio01", tier: "fast", unit: "%", precision: 0, transformMultiplier: 100, get: (f) => f?.flight?.quantumCalibrationRatio },
+  qt_dest: { id: "qt_dest", label: "QT DEST", longLabel: "Quantum Destination", kind: "enum", tier: "fast", zeroSentinel: "---", get: (f) => f?.flight?.quantumDestination },
+  qt_eta: { id: "qt_eta", label: "QT ETA", longLabel: "Quantum Arrival In", kind: "scalar", tier: "fast", unit: "s", precision: 0, summarize: "duration", get: (f) => f?.flight?.quantumEtaSeconds },
+  qt_dist: { id: "qt_dist", label: "QT DIST", longLabel: "Quantum Distance Left", kind: "scalar", tier: "fast", unit: "m", precision: 0, summarize: "distance", get: (f) => f?.flight?.quantumRemainingDistanceM },
 
   // --- Power (Fast 20 Hz) ---
-  pwr_powerplants: { id: "pwr_powerplants", label: "PWR", longLabel: "Powerplants", kind: "bool", tier: "fast", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.power?.powerplants },
+  pwr_plants: { id: "pwr_plants", label: "PWRPLNT", longLabel: "Powerplants", kind: "bool", tier: "fast", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.power?.powerplants },
   pwr_engines: { id: "pwr_engines", label: "ENG", longLabel: "Engines", kind: "bool", tier: "fast", toggleActionName: "v_power_toggle_thrusters", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.power?.engines },
   pwr_weapons: { id: "pwr_weapons", label: "WPN", longLabel: "Weapons Power", kind: "bool", tier: "fast", toggleActionName: "v_power_toggle_weapons", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.power?.weapons },
-  pwr_shields: { id: "pwr_shields", label: "SHLD", longLabel: "Shield Generators", kind: "bool", tier: "fast", toggleActionName: "v_power_toggle_shields", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.power?.shieldGenerators },
-  pwr_coolers: { id: "pwr_coolers", label: "COOL", longLabel: "Coolers", kind: "bool", tier: "fast", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.power?.coolers },
+  pwr_coolers: { id: "pwr_coolers", label: "COOLERS", longLabel: "Coolers", kind: "bool", tier: "fast", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.power?.coolers },
   pwr_life_support: { id: "pwr_life_support", label: "LIFE SUP", longLabel: "Life Support", kind: "bool", tier: "fast", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.power?.lifeSupport },
+  pwr_gravity_gen: { id: "pwr_gravity_gen", label: "GRAVGEN", longLabel: "Gravity Generators", kind: "bool", tier: "fast", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.power?.gravityGenerators },
   pwr_sensors: { id: "pwr_sensors", label: "SENSORS", longLabel: "Sensors", kind: "bool", tier: "fast", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.power?.sensors },
+  pwr_shields: { id: "pwr_shields", label: "SHLD", longLabel: "Shield Generators", kind: "bool", tier: "fast", toggleActionName: "v_power_toggle_shields", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.power?.shieldGenerators },
+  pwr_shield_emitters: { id: "pwr_shield_emitters", label: "SHLD EMT", longLabel: "Shield Emitters", kind: "bool", tier: "fast", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.power?.shieldEmitters },
   pwr_all: {
     id: "pwr_all", label: "PWR ALL", longLabel: "All Power Systems", kind: "bool", tier: "fast",
     toggleActionName: "v_power_toggle", boolOnWord: "ON", boolOffWord: "OFF",
@@ -136,99 +270,133 @@ const DEFAULT_FIELD_SPECS = {
     }
   },
 
-  // --- Weapons & Turret (Fast 20 Hz) ---
-  wpn_preset_name: { id: "wpn_preset_name", label: "WPN GRP", longLabel: "Weapon Preset", kind: "enum", tier: "fast", zeroSentinel: "---", get: (f) => f?.weapons?.presetName },
-  wpn_ready_count: { id: "wpn_ready_count", label: "RDY", longLabel: "Weapons Ready", kind: "count", tier: "fast", precision: 0, get: (f) => (f?.weapons?.weapons ? f.weapons.weapons.filter((w) => w.readyToFire).length : null) },
-  wpn_total_count: { id: "wpn_total_count", label: "WPNS", longLabel: "Weapons Total", kind: "count", tier: "fast", precision: 0, get: (f) => (f?.weapons?.weapons ? f.weapons.weapons.length : null) },
-  wpn_decoys: { id: "wpn_decoys", label: "DECOY", longLabel: "Decoy Charges", kind: "count", tier: "fast", precision: 0, get: (f) => f?.weapons?.decoyCount },
-  wpn_noise: { id: "wpn_noise", label: "NOISE", longLabel: "Noise Charges", kind: "count", tier: "fast", precision: 0, get: (f) => f?.weapons?.noiseCount },
-  wpn_gimbal: { id: "wpn_gimbal", label: "GIMBAL", longLabel: "Weapon Gimbals", kind: "bool", tier: "fast", toggleActionName: "v_weapon_gimbals_state_toggle", invertToggle: true, boolOnWord: "FREE", boolOffWord: "LOCKED", get: (f) => f?.weapons?.settings?.gimbalsLocked },
-  wpn_stagger: { id: "wpn_stagger", label: "STAGGER", longLabel: "Staggered Fire", kind: "bool", tier: "fast", toggleActionName: "v_weapon_staggered_fire_toggle", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.weapons?.settings?.staggeredFire },
-  wpn_lag_pip: { id: "wpn_lag_pip", label: "LEAD/LAG", longLabel: "Lag Pips", kind: "bool", tier: "fast", toggleActionName: "v_weapon_pip_toggle_lead_lag", boolOnWord: "LAG", boolOffWord: "LEAD", get: (f) => f?.weapons?.settings?.useLagPips },
-  wpn_single_pip: { id: "wpn_single_pip", label: "PIP MODE", longLabel: "Single Pip Mode", kind: "bool", tier: "fast", toggleActionName: "v_weapon_pip_combination_type_toggle", boolOnWord: "SINGLE", boolOffWord: "MULTI", get: (f) => f?.weapons?.settings?.useSinglePips },
-  wpn_prec_lines: { id: "wpn_prec_lines", label: "PREC LN", longLabel: "Precision Lines", kind: "bool", tier: "fast", toggleActionName: "v_weapon_pip_prec_line_toggle", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.weapons?.settings?.precisionLines },
-  wpn_pip_fade: { id: "wpn_pip_fade", label: "PIP FADE", longLabel: "Fading Pips", kind: "bool", tier: "fast", toggleActionName: "v_weapon_pip_fade_toggle", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.weapons?.settings?.useFadingPips },
-  wpn_magnified: { id: "wpn_magnified", label: "MAGNIFY", longLabel: "Magnified UI", kind: "bool", tier: "fast", toggleActionName: "v_weapon_ui_scale_toggle", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.weapons?.settings?.magnifiedUi },
-  turret_light_amp: { id: "turret_light_amp", label: "TUR LAMP", longLabel: "Turret Light Amp", kind: "bool", tier: "fast", toggleActionName: "v_light_amplification_toggle", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.turret?.lightAmplification ?? f?.flight?.flightLightAmplification },
+  // --- Vehicle Identity, Lights & Doors ---
+  veh_name: { id: "veh_name", label: "SHIP", longLabel: "Vehicle Name", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.flight?.shipName },
+  veh_class: { id: "veh_class", label: "CLASS", longLabel: "Vehicle Class", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.flight?.className },
+  veh_manufacturer: { id: "veh_manufacturer", label: "MFR", longLabel: "Manufacturer", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.flight?.manufacturer },
+  veh_type: { id: "veh_type", label: "TYPE", longLabel: "Vehicle Type", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.flight?.vehicleType },
+  lights: { id: "lights", label: "LIGHTS", longLabel: "Exterior Lights", kind: "bool", tier: "fast", toggleActionName: "v_lights", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.flight?.lightsEnabled },
+  doors_open: { id: "doors_open", label: "DOORS", longLabel: "Doors", kind: "enum", tier: "fast", toggleActionName: "v_toggle_all_doors", get: (f) => f?.flight?.doorOpenState },
+  doors_lock: { id: "doors_lock", label: "DOORLCK", longLabel: "Door Locks", kind: "enum", tier: "fast", toggleActionName: "v_toggle_all_doorlocks", get: (f) => f?.flight?.doorLockState },
 
   // --- Annunciators (Fast 20 Hz) ---
   ann_pwr: { id: "ann_pwr", label: "PWR", longLabel: "Power Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.pwr },
-  ann_wpn: { id: "ann_wpn", label: "WPN", longLabel: "Weapon Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.wpn },
-  ann_thr: { id: "ann_thr", label: "THR", longLabel: "Thruster Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.thr },
-  ann_shld: { id: "ann_shld", label: "SHLD", longLabel: "Shield Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.shld },
-  ann_cool: { id: "ann_cool", label: "COOL", longLabel: "Cooler Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.cool },
-  ann_qdrv: { id: "ann_qdrv", label: "QDRV", longLabel: "Quantum Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.qdrv },
+  ann_wpn: { id: "ann_wpn", label: "WPN", longLabel: "Weapons Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.wpn },
+  ann_thr: { id: "ann_thr", label: "THR", longLabel: "Thrusters Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.thr },
+  ann_shld: { id: "ann_shld", label: "SHLD", longLabel: "Shields Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.shld },
+  ann_cool: { id: "ann_cool", label: "COOL", longLabel: "Cooling Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.cool },
+  ann_qdrv: { id: "ann_qdrv", label: "QDRV", longLabel: "Quantum Drive Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.qdrv },
   ann_radr: { id: "ann_radr", label: "RADR", longLabel: "Radar Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.radr },
   ann_prox: { id: "ann_prox", label: "PROX", longLabel: "Proximity Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.prox },
-  ann_hit: { id: "ann_hit", label: "HIT", longLabel: "Incoming Hit", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.hit },
-  ann_misl: { id: "ann_misl", label: "MISL", longLabel: "Missile Warning", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.misl },
+  ann_hit: { id: "ann_hit", label: "HIT", longLabel: "Hit Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.hit },
+  ann_misl: { id: "ann_misl", label: "MISL", longLabel: "Missile Annunciator", kind: "annunciator", tier: "fast", get: (f) => f?.flight?.annunciators?.misl },
 
-  // --- Actor Vitals, Location, Economy (Slow 4 Hz) ---
-  player_name: { id: "player_name", label: "PILOT", longLabel: "Player Name", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.playerName },
-  locomotion: { id: "locomotion", label: "LOCO", longLabel: "Locomotion", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.locomotion },
-  operator_mode: { id: "operator_mode", label: "OP MODE", longLabel: "Operator Mode", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.operatorMode },
-  crew_role: { id: "crew_role", label: "ROLE", longLabel: "Crew Role / Seat", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.crewRole || f?.actor?.seatName },
-  uec: { id: "uec", label: "aUEC", longLabel: "aUEC Balance", kind: "count", tier: "slow", unit: "aUEC", precision: 0, zeroSentinel: "---", get: (f) => f?.actor?.uecBalance },
-  crime_stat: { id: "crime_stat", label: "CS", longLabel: "CrimeStat", kind: "count", tier: "slow", precision: 0, highThresholds: { warning: 1, danger: 3, critical: 4 }, get: (f) => f?.actor?.crimeStat },
-  location_path: {
-    id: "location_path", label: "LOC", longLabel: "Location", kind: "enum", tier: "slow", zeroSentinel: "---",
-    get: (f) => (f?.actor?.locationHierarchy?.length ? f.actor.locationHierarchy.join(" / ") : null)
-  },
-  location: {
-    id: "location", label: "LOC", longLabel: "Location", kind: "enum", tier: "slow", zeroSentinel: "---",
-    get: (f) => (f?.actor?.locationHierarchy?.length ? f.actor.locationHierarchy[f.actor.locationHierarchy.length - 1] : null)
-  },
-  jurisdiction: { id: "jurisdiction", label: "LAW", longLabel: "Jurisdiction", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.jurisdiction },
-  armistice_zone: { id: "armistice_zone", label: "ARMISTICE", longLabel: "Armistice Zone", kind: "bool", tier: "slow", boolOnWord: "ARMISTICE", boolOffWord: "OPEN", get: (f) => f?.actor?.armisticeZone },
+  // --- Actor Vitals (Slow 4 Hz) ---
   health: {
     id: "health", label: "HEALTH", longLabel: "Health", kind: "gauge", tier: "slow",
-    unit: "%", precision: 0,
-    lowThresholds: { warning: 65, danger: 35, critical: 15 },
+    precision: 1, lowThresholds: { warning: 50, danger: 25, critical: 10 },
     get: (f) => f?.actor?.health,
     getRatio: (f) => gaugeRatio(f?.actor?.health)
   },
   oxygen: {
-    id: "oxygen", label: "O2", longLabel: "Oxygen", kind: "gauge", tier: "slow",
-    unit: "%", precision: 0,
+    id: "oxygen", label: "OXYGEN", longLabel: "Blood Oxygen", kind: "gauge", tier: "slow",
+    unit: "%", precision: 0, transformMultiplier: 100,
     lowThresholds: { warning: 50, danger: 25, critical: 10 },
     get: (f) => f?.actor?.oxygen,
     getRatio: (f) => gaugeRatio(f?.actor?.oxygen)
   },
   hunger: {
-    id: "hunger", label: "FOOD", longLabel: "Hunger", kind: "gauge", tier: "slow",
-    unit: "%", precision: 0,
-    lowThresholds: { warning: 40, danger: 20, critical: 8 },
+    id: "hunger", label: "HUNGER", longLabel: "Hunger", kind: "gauge", tier: "slow",
+    precision: 1,
     get: (f) => f?.actor?.hunger,
     getRatio: (f) => gaugeRatio(f?.actor?.hunger)
   },
   thirst: {
-    id: "thirst", label: "WATER", longLabel: "Thirst", kind: "gauge", tier: "slow",
-    unit: "%", precision: 0,
-    lowThresholds: { warning: 40, danger: 20, critical: 8 },
+    id: "thirst", label: "THIRST", longLabel: "Thirst", kind: "gauge", tier: "slow",
+    precision: 1,
     get: (f) => f?.actor?.thirst,
     getRatio: (f) => gaugeRatio(f?.actor?.thirst)
   },
-  heart_rate: { id: "heart_rate", label: "HR", longLabel: "Heart Rate", kind: "scalar", tier: "slow", unit: "bpm", precision: 0, get: (f) => f?.actor?.heartRateBpm },
   body_temp: {
-    id: "body_temp", label: "BODY TMP", longLabel: "Body Temp", kind: "scalar", tier: "slow",
-    unit: "°C", precision: 1, lowThresholds: { warning: 35.5, danger: 34.5 }, highThresholds: { warning: 38, danger: 39, critical: 40 },
-    get: (f) => f?.actor?.bodyTemperatureC?.current
+    id: "body_temp", label: "BODYTMP", longLabel: "Body Temperature", kind: "gauge", tier: "slow",
+    unit: "°", precision: 1,
+    lowThresholds: { warning: 35.5, danger: 35, critical: 34 },
+    highThresholds: { warning: 38, danger: 39, critical: 40 },
+    get: (f) => f?.actor?.bodyTemperatureC,
+    getRatio: (f) => gaugeRatio(f?.actor?.bodyTemperatureC)
   },
-  gravity: { id: "gravity", label: "GRAV", longLabel: "Gravity", kind: "scalar", tier: "slow", unit: "G", precision: 2, get: (f) => f?.actor?.gravityG },
-  breathable: { id: "breathable", label: "ATMO", longLabel: "Atmosphere", kind: "bool", tier: "slow", boolOnWord: "BREATHABLE", boolOffWord: "HAZARDOUS", get: (f) => f?.actor?.breathableAtmosphere },
+  heart_rate: { id: "heart_rate", label: "HR", longLabel: "Heart Rate", kind: "scalar", tier: "slow", unit: "BPM", precision: 0, get: (f) => f?.actor?.heartRateBpm },
+  gravity: { id: "gravity", label: "GRAV", longLabel: "Local Gravity", kind: "scalar", tier: "slow", unit: "G", precision: 2, get: (f) => f?.actor?.gravityG },
+  pressure: { id: "pressure", label: "PRESS", longLabel: "Atmospheric Pressure", kind: "scalar", tier: "slow", unit: "hPa", precision: 0, transformMultiplier: 1013.25, get: (f) => f?.actor?.pressureAtm },
+  intoxication: {
+    id: "intoxication", label: "DRUG", longLabel: "Intoxication Level", kind: "count", tier: "slow",
+    precision: 0, levels: ["SOBER", "MILD", "INTOXICATED", "OVERDOSED"],
+    get: (f) => f?.actor?.intoxicationLevel
+  },
+
+  // --- Actor State & Economy (Slow 4 Hz) ---
+  locomotion: { id: "locomotion", label: "LOCO", longLabel: "Locomotion State", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.locomotion },
+  crew_role: { id: "crew_role", label: "ROLE", longLabel: "Crew Role", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.crewRole || f?.actor?.seatName },
+  seat_name: { id: "seat_name", label: "SEAT", longLabel: "Seat Name", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.seatName },
+  operator_mode: { id: "operator_mode", label: "OP MODE", longLabel: "Operator Mode", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.operatorMode },
+  location: {
+    id: "location", label: "LOCATION", longLabel: "Location", kind: "enum", tier: "slow", zeroSentinel: "---",
+    get: (f) => (f?.actor?.locationHierarchy?.length ? f.actor.locationHierarchy[f.actor.locationHierarchy.length - 1] : null)
+  },
+  location_path: {
+    id: "location_path", label: "LOC PATH", longLabel: "Location Path", kind: "enum", tier: "slow", zeroSentinel: "---",
+    get: (f) => (f?.actor?.locationHierarchy?.length ? f.actor.locationHierarchy.join(" / ") : null)
+  },
+  location_system: {
+    id: "location_system", label: "SYSTEM", longLabel: "Star System", kind: "enum", tier: "slow", zeroSentinel: "---",
+    get: (f) => (f?.actor?.locationHierarchy?.length ? f.actor.locationHierarchy[0] : null)
+  },
+  jurisdiction: { id: "jurisdiction", label: "LAW", longLabel: "Jurisdiction", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.jurisdiction },
+  armistice_zone: { id: "armistice_zone", label: "ARM ZONE", longLabel: "Armistice Zone", kind: "bool", tier: "slow", boolOnWord: "ARMISTICE", boolOffWord: "OPEN", get: (f) => f?.actor?.armisticeZone },
+  uec: { id: "uec", label: "UEC", longLabel: "UEC Balance", kind: "count", tier: "slow", unit: "aUEC", precision: 0, zeroSentinel: "---", get: (f) => f?.actor?.uecBalance },
+  crime_stat: { id: "crime_stat", label: "CS", longLabel: "CrimeStat", kind: "count", tier: "slow", precision: 0, highThresholds: { warning: 1, danger: 3, critical: 4 }, get: (f) => f?.actor?.crimeStat },
+  player_name: { id: "player_name", label: "PILOT", longLabel: "Player Name", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.playerName },
+  tracked_contract: { id: "tracked_contract", label: "CONTRACT", longLabel: "Tracked Contract", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.trackedContractTitle },
+  tracked_objective: { id: "tracked_objective", label: "OBJ", longLabel: "Contract Objective", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.trackedContractObjective },
+
+  // --- Actor Environment (Slow 4 Hz) ---
   ext_temp: {
-    id: "ext_temp", label: "EXT TMP", longLabel: "External Temp", kind: "scalar", tier: "slow",
+    id: "ext_temp", label: "EXT TMP", longLabel: "External Temperature", kind: "scalar", tier: "slow",
     unit: "°C", precision: 1, lowThresholds: { warning: -20 }, highThresholds: { warning: 40 },
     get: (f) => f?.actor?.externalTemperatureC
   },
-  tracked_contract: { id: "tracked_contract", label: "CONTRACT", longLabel: "Contract", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.trackedContractTitle },
-  tracked_objective: { id: "tracked_objective", label: "OBJ", longLabel: "Objective", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.actor?.trackedContractObjective },
+  ambient_radiation: {
+    id: "ambient_radiation", label: "RAD", longLabel: "Ambient Radiation", kind: "scalar", tier: "slow",
+    precision: 3, highThresholds: { warning: 0.3, danger: 0.7, critical: 1.5 },
+    get: (f) => f?.actor?.ambientRadiationRate
+  },
+  breathable: { id: "breathable", label: "BREATH", longLabel: "Breathable Atmosphere", kind: "bool", tier: "slow", boolOnWord: "BREATHABLE", boolOffWord: "HAZARDOUS", get: (f) => f?.actor?.breathableAtmosphere },
+
+  // --- Weapons (Fast 20 Hz) ---
+  wpn_gimbal: { id: "wpn_gimbal", label: "GIMBAL", longLabel: "Weapon Gimbals", kind: "bool", tier: "fast", toggleActionName: "v_weapon_gimbals_state_toggle", invertToggle: true, boolOnWord: "FREE", boolOffWord: "LOCKED", get: (f) => f?.weapons?.settings?.gimbalsLocked },
+  wpn_stagger: { id: "wpn_stagger", label: "STAGGER", longLabel: "Staggered Fire", kind: "bool", tier: "fast", toggleActionName: "v_weapon_staggered_fire_toggle", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.weapons?.settings?.staggeredFire },
+  wpn_prec_lines: { id: "wpn_prec_lines", label: "PREC LN", longLabel: "Precision Aiming Lines", kind: "bool", tier: "fast", toggleActionName: "v_weapon_pip_prec_line_toggle", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.weapons?.settings?.precisionLines },
+  wpn_single_pip: { id: "wpn_single_pip", label: "PIP MODE", longLabel: "Single Pip Mode", kind: "bool", tier: "fast", toggleActionName: "v_weapon_pip_combination_type_toggle", boolOnWord: "SINGLE", boolOffWord: "MULTI", get: (f) => f?.weapons?.settings?.useSinglePips },
+  wpn_lag_pip: { id: "wpn_lag_pip", label: "LEAD/LAG", longLabel: "Lag Pips", kind: "bool", tier: "fast", toggleActionName: "v_weapon_pip_toggle_lead_lag", boolOnWord: "LAG", boolOffWord: "LEAD", get: (f) => f?.weapons?.settings?.useLagPips },
+  wpn_pip_fade: { id: "wpn_pip_fade", label: "PIP FADE", longLabel: "Fading Pips", kind: "bool", tier: "fast", toggleActionName: "v_weapon_pip_fade_toggle", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.weapons?.settings?.useFadingPips },
+  wpn_magnified: { id: "wpn_magnified", label: "MAGNIFY", longLabel: "Magnified Weapon UI", kind: "bool", tier: "fast", toggleActionName: "v_weapon_ui_scale_toggle", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.weapons?.settings?.magnifiedUi },
+  wpn_decoys: { id: "wpn_decoys", label: "DECOY", longLabel: "Decoy Charges", kind: "count", tier: "fast", precision: 0, get: (f) => f?.weapons?.decoyCount },
+  wpn_noise: { id: "wpn_noise", label: "NOISE", longLabel: "Noise Charges", kind: "count", tier: "fast", precision: 0, get: (f) => f?.weapons?.noiseCount },
+  wpn_ready_count: { id: "wpn_ready_count", label: "RDY", longLabel: "Weapons Ready To Fire", kind: "count", tier: "fast", precision: 0, get: (f) => (f?.weapons?.weapons ? f.weapons.weapons.filter((w) => w.readyToFire).length : null) },
+  wpn_total_count: { id: "wpn_total_count", label: "WPNS", longLabel: "Weapons Installed", kind: "count", tier: "fast", precision: 0, get: (f) => (f?.weapons?.weapons ? f.weapons.weapons.length : null) },
+  wpn_preset_name: { id: "wpn_preset_name", label: "PRESET", longLabel: "Active Weapon Preset", kind: "enum", tier: "fast", zeroSentinel: "---", get: (f) => f?.weapons?.presetName },
+
+  // --- Turret & Cross-Frame (Fast 20 Hz) ---
+  turret_light_amp: { id: "turret_light_amp", label: "TUR LAMP", longLabel: "Turret Light Amplification", kind: "bool", tier: "fast", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => f?.turret?.lightAmplification },
+  light_amp: { id: "light_amp", label: "LAMP", longLabel: "Light Amplification", kind: "bool", tier: "fast", toggleActionName: "v_light_amplification_toggle", boolOnWord: "ON", boolOffWord: "OFF", get: (f) => (f?.turret !== null && f?.turret !== undefined ? f.turret.lightAmplification : f?.flight?.flightLightAmplification) },
 
   // --- Diagnostics (Slow 4 Hz) ---
-  fps: { id: "fps", label: "FPS", longLabel: "Client FPS", kind: "scalar", tier: "slow", unit: "fps", precision: 0, get: (f) => f?.diagnostics?.clientFps },
-  server_fps: { id: "server_fps", label: "SRV FPS", longLabel: "Server FPS", kind: "scalar", tier: "slow", unit: "fps", precision: 1, get: (f) => f?.diagnostics?.serverFps },
+  fps: { id: "fps", label: "FPS", longLabel: "Frame Rate", kind: "scalar", tier: "slow", unit: "fps", precision: 0, get: (f) => f?.diagnostics?.clientFps },
+  frame_ms: { id: "frame_ms", label: "FRAME", longLabel: "Frame Time", kind: "scalar", tier: "slow", unit: "ms", precision: 1, get: (f) => f?.diagnostics?.frameTimeMs },
+  vram: { id: "vram", label: "VRAM", longLabel: "Video Memory Used", kind: "count", tier: "slow", unit: "MB", precision: 0, get: (f) => f?.diagnostics?.vramUsedMb },
   ping: { id: "ping", label: "PING", longLabel: "Ping", kind: "scalar", tier: "slow", unit: "ms", precision: 0, highThresholds: { warning: 120, danger: 200 }, get: (f) => f?.diagnostics?.pingMs },
-  vram: { id: "vram", label: "VRAM", longLabel: "VRAM Used", kind: "count", tier: "slow", unit: "MB", precision: 0, get: (f) => f?.diagnostics?.vramUsedMb },
+  packet_loss: { id: "packet_loss", label: "LOSS", longLabel: "Packet Loss", kind: "scalar", tier: "slow", unit: "%", precision: 1, get: (f) => f?.diagnostics?.packetLossPercent },
+  server_fps: { id: "server_fps", label: "SRV FPS", longLabel: "Server Frame Rate", kind: "scalar", tier: "slow", unit: "fps", precision: 0, get: (f) => f?.diagnostics?.serverFps },
   shard_name: { id: "shard_name", label: "SHARD", longLabel: "Shard", kind: "enum", tier: "slow", zeroSentinel: "---", get: (f) => f?.diagnostics?.shardName }
 };
 
@@ -238,6 +406,16 @@ function normalizeCadence(rawTier, fallbackTier = "fast") {
     return "slow";
   }
   return "fast";
+}
+
+function normalizeSummarize(rawSummarize, fallbackSummarize = null) {
+  if (rawSummarize === undefined || rawSummarize === null || rawSummarize === 0) {
+    return fallbackSummarize;
+  }
+  if (rawSummarize === 1 || String(rawSummarize).toLowerCase() === "duration") return "duration";
+  if (rawSummarize === 2 || String(rawSummarize).toLowerCase() === "distance") return "distance";
+  if (rawSummarize === 3 || String(rawSummarize).toLowerCase() === "thousandk") return "thousandK";
+  return fallbackSummarize;
 }
 
 function normalizeThresholds(raw) {
@@ -267,10 +445,15 @@ export function normalizeCatalog(catalogEntries) {
         unit: entry.unit ?? base.unit ?? "",
         precision: entry.precision ?? base.precision ?? 1,
         transformMultiplier: entry.transformMultiplier ?? base.transformMultiplier ?? 1,
+        highMagnitudeSentinel: entry.highMagnitudeSentinel ?? base.highMagnitudeSentinel ?? null,
+        deadband: entry.deadband ?? base.deadband ?? null,
         zeroSentinel: entry.zeroSentinel ?? base.zeroSentinel ?? null,
+        summarize: normalizeSummarize(entry.summarize, base.summarize || null),
+        summarizeThreshold: entry.summarizeThreshold ?? base.summarizeThreshold ?? null,
         boolOnWord: entry.boolOnWord ?? base.boolOnWord ?? "ON",
         boolOffWord: entry.boolOffWord ?? base.boolOffWord ?? "OFF",
         invertToggle: entry.invertToggle ?? base.invertToggle ?? false,
+        toggleActionName: entry.toggleActionName ?? base.toggleActionName ?? null,
         levels: entry.levels ?? base.levels ?? null,
         lowThresholds: normalizeThresholds(entry.lowThresholds) || base.lowThresholds || null,
         highThresholds: normalizeThresholds(entry.highThresholds) || base.highThresholds || null,
@@ -298,10 +481,46 @@ function evaluateThresholds(val, low, high) {
 }
 
 function formatNumeric(val, precision = 1, unit = "") {
-  const numText = Number.isInteger(val) && precision === 0
-    ? String(Math.round(val))
-    : Number(val).toFixed(precision);
-  return unit ? `${numText} ${unit}` : numText;
+  const numText = Number(val).toFixed(precision);
+  if (!unit) return numText;
+  const sep = unit === "%" || unit === "°" || unit === "°C" ? "" : " ";
+  return `${numText}${sep}${unit}`;
+}
+
+function formatSummarizedNumeric(spec, val) {
+  if (spec.summarize === "duration") {
+    const secs = Math.max(0, Math.ceil(val));
+    const hrs = Math.floor(secs / 3600);
+    const mins = Math.floor((secs % 3600) / 60);
+    const remSecs = secs % 60;
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const text = hrs >= 1 ? `${hrs}:${pad2(mins)}:${pad2(remSecs)}` : `${mins}:${pad2(remSecs)}`;
+    return { numericText: text, displayText: text };
+  }
+
+  if (spec.summarize === "distance") {
+    const m = Math.max(0, val);
+    const text = m < 1_000
+      ? `${m.toFixed(0)} m`
+      : m < 1_000_000
+        ? `${(m / 1_000).toFixed(1)} km`
+        : m < 1_000_000_000
+          ? `${(m / 1_000_000).toFixed(2)} Mm`
+          : `${(m / 1_000_000_000).toFixed(2)} Gm`;
+    return { numericText: text, displayText: text };
+  }
+
+  if (spec.summarize === "thousandK" && typeof spec.summarizeThreshold === "number" && Math.abs(val) >= spec.summarizeThreshold) {
+    const text = `${(val / 1_000).toFixed(1)}k`;
+    const displayText = spec.unit ? `${text} ${spec.unit}` : text;
+    return { numericText: text, displayText };
+  }
+
+  const precision = spec.precision ?? 1;
+  return {
+    numericText: formatNumeric(val, precision, ""),
+    displayText: formatNumeric(val, precision, spec.unit || "")
+  };
 }
 
 export function resolveFieldValue(fieldId, frame, catalogMap, overrideSpec = null) {
@@ -414,14 +633,19 @@ export function resolveFieldValue(fieldId, frame, catalogMap, overrideSpec = nul
   }
 
   if (spec.kind === "enum") {
-    if (raw === null || raw === undefined || raw === "" || (spec.zeroSentinel && String(raw).toLowerCase() === "unknown")) {
-      return { ...baseResult, isAvailable: false, displayText: "N/A", numericText: "N/A", ratio: null, isActive: false, alertState: "off" };
+    if (raw === null || raw === undefined || raw === "") {
+      const sentinel = spec.zeroSentinel || "N/A";
+      return { ...baseResult, isAvailable: false, displayText: sentinel, numericText: sentinel, ratio: null, isActive: false, alertState: "off" };
+    }
+    const mapped = typeof spec.wordMap === "function" ? spec.wordMap(raw) : String(raw);
+    if (spec.zeroSentinel && mapped.toLowerCase() === "unknown") {
+      return { ...baseResult, isAvailable: false, displayText: spec.zeroSentinel, numericText: spec.zeroSentinel, ratio: null, isActive: false, alertState: "off" };
     }
     return {
       ...baseResult,
       isAvailable: true,
-      displayText: String(raw),
-      numericText: String(raw),
+      displayText: mapped,
+      numericText: mapped,
       ratio: null,
       isActive: true,
       alertState: "nominal"
@@ -430,10 +654,15 @@ export function resolveFieldValue(fieldId, frame, catalogMap, overrideSpec = nul
 
   // Gauge object ({ current, max }) vs normalized 0..1 ratio vs scalar number
   if (raw && typeof raw === "object" && typeof raw.current === "number" && typeof raw.max === "number") {
+    if (!Number.isFinite(raw.current)) {
+      return { ...baseResult, isAvailable: false, displayText: "—", numericText: "—", ratio: null, isActive: false, alertState: "off" };
+    }
     const ratio = spec.getRatio ? spec.getRatio(frame) : gaugeRatio(raw);
-    const pct = ratio !== null ? ratio * 100 : null;
-    const alertState = evaluateThresholds(pct, spec.lowThresholds, spec.highThresholds);
-    const displayText = `${raw.current.toFixed(1)} / ${raw.max.toFixed(1)}`;
+    const scaled = raw.current * (spec.transformMultiplier ?? 1);
+    const alertState = evaluateThresholds(scaled, spec.lowThresholds, spec.highThresholds);
+    const displayText = spec.unit
+      ? formatNumeric(scaled, spec.precision ?? 0, spec.unit)
+      : `${raw.current.toFixed(spec.precision ?? 1)} / ${raw.max.toFixed(spec.precision ?? 1)}`;
     return {
       ...baseResult,
       isAvailable: true,
@@ -445,23 +674,50 @@ export function resolveFieldValue(fieldId, frame, catalogMap, overrideSpec = nul
     };
   }
 
-  if (raw === null || raw === undefined || Number.isNaN(Number(raw))) {
-    return { ...baseResult, isAvailable: false, displayText: "N/A", numericText: "N/A", ratio: null, isActive: false, alertState: "off" };
+  if (raw === null || raw === undefined) {
+    const sentinel = spec.zeroSentinel || "N/A";
+    return { ...baseResult, isAvailable: false, displayText: sentinel, numericText: sentinel, ratio: null, isActive: false, alertState: "off" };
   }
 
-  const scaled = Number(raw) * (spec.transformMultiplier ?? 1);
-  const precision = spec.precision ?? 1;
-  const formatted = formatNumeric(scaled, precision, spec.unit || "");
+  const rawNum = Number(raw);
+  if (!Number.isFinite(rawNum) || (typeof spec.highMagnitudeSentinel === "number" && Math.abs(rawNum) >= spec.highMagnitudeSentinel)) {
+    return { ...baseResult, isAvailable: false, displayText: "—", numericText: "—", ratio: null, isActive: false, alertState: "off" };
+  }
+
+  if (spec.zeroSentinel && rawNum === 0) {
+    return { ...baseResult, isAvailable: false, displayText: spec.zeroSentinel, numericText: spec.zeroSentinel, ratio: null, isActive: false, alertState: "off" };
+  }
+
+  let scaled = rawNum * (spec.transformMultiplier ?? 1);
+  if (typeof spec.deadband === "number" && Math.abs(scaled) < spec.deadband) {
+    scaled = 0;
+  }
+
   const ratio = spec.getRatio
     ? spec.getRatio(frame)
-    : (spec.kind === "gauge" ? Math.max(0, Math.min(1, scaled / 100)) : null);
+    : (spec.kind === "ratio01" ? Math.max(0, Math.min(1, rawNum)) : (spec.kind === "gauge" ? Math.max(0, Math.min(1, scaled / 100)) : null));
   const alertState = evaluateThresholds(scaled, spec.lowThresholds, spec.highThresholds);
 
+  if (Array.isArray(spec.levels) && spec.levels.length > 0) {
+    const idx = Math.max(0, Math.min(spec.levels.length - 1, Math.round(scaled)));
+    const word = spec.levels[idx];
+    return {
+      ...baseResult,
+      isAvailable: true,
+      displayText: word,
+      numericText: word,
+      ratio,
+      isActive: true,
+      alertState
+    };
+  }
+
+  const { numericText, displayText } = formatSummarizedNumeric(spec, scaled);
   return {
     ...baseResult,
     isAvailable: true,
-    displayText: formatted,
-    numericText: formatNumeric(scaled, precision, ""),
+    displayText,
+    numericText,
     ratio,
     isActive: true,
     alertState
@@ -593,6 +849,7 @@ export function createActionButton(actionSpec, onTrigger) {
   const circumference = 2 * Math.PI * ringRadius;
 
   if (holdable) {
+    btn.title = "Press and hold (up to 10s): releasing sends the measured hold duration to Star Citizen.";
     btn.innerHTML = `
       <svg class="hold-ring" viewBox="0 0 28 28" aria-hidden="true">
         <circle class="hold-ring-track" cx="14" cy="14" r="${ringRadius}"></circle>
