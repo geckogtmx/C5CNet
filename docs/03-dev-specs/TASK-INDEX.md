@@ -90,7 +90,7 @@
 
 | Milestone | ID Range | Scope Summary | Task Sheet (Author After Prior Gate) |
 | :--- | :--- | :--- | :--- |
-| **`v0.3` — POIs, Satnav & Economics** | `T-03.x` | `/showlocation` anchor + dead-reckoning Satnav (`NAV-02..04`), local `pois.json`, aUEC/hr ledger (`ECON-01`), event timers (`AUTO-01`). | `tasks/v0.3-TASKS.md` |
+| **`v0.3` — POIs, Satnav & Economics** | `T-03.x` | `/showlocation` anchor + dead-reckoning Satnav (`NAV-02..04`), local `pois.json`, aUEC/hr ledger (`ECON-01`), event timers (`AUTO-01`), Radar Auto-Ping toggle (`v_invoke_ping`, operator radar exception). | `tasks/v0.3-TASKS.md` |
 | **`v0.4` — 3D Map, Routes & Hulls** | `T-04.x` | Stanton/Pyro/Nyx 3D map (`NAV-01`), route optimizer (`NAV-05`), procedural 3D hull shield/damage visualizer (`FLT-06`). | `tasks/v0.4-TASKS.md` |
 | **`v0.5` — HOTAS / HOSAS Stick Intel** | `T-05.x` | Passive `Vortice.DirectInput` monitor (`SIM-01` visualizer), read-only `actionmaps.xml` patch vault, press-to-identify, Flight-Inhibit (`STK-01..05`). | `tasks/v0.5-TASKS.md` |
 | **`v0.6` — Voice & Alerts (`dIKta.me`)** | `T-06.x` | Optional local/BYOK PTT voice & spoken alerts (`VOX-01`, `HPT-01`), §4 explicit-intent guard, offline fallback. | `tasks/v0.6-TASKS.md` |

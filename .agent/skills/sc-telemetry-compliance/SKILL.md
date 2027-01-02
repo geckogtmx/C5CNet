@@ -28,7 +28,7 @@ Load the matching reference file **before** writing specs or code touching any o
 ## Mandatory 6-Point Pass/Fail Audit (Run Before Finishing Any Task)
 
 1. **§5 Data Locality:** Does live 20 Hz telemetry stay strictly on the player's PC / LAN display / local USB peripherals? *(No internet streaming, no org/squad pooling, no central hub relay!)*
-2. **§4 Direct Player Control:** Does every `TriggerGameAction` (or keyboard/chat action) trace 1:1 to an explicit, single human input? *(No unattended loops, timers triggering actions, or combat automation!)*
+2. **§4 Direct Player Control:** Does every `TriggerGameAction` (or keyboard/chat action) trace 1:1 to an explicit, single human input? *(No unattended loops, timers triggering actions, or combat automation! - Radar use is allowed like auto ping)*
 3. **Free & Non-Commercial:** Is the build 100% free with zero paywalls, ads, subscriptions, paid bundles, or sponsorships?
 4. **Unofficial Branding:** Is the project clearly labeled as unofficial, independent, and not affiliated with or endorsed by CIG / RSI?
 5. **EAC Safety:** Zero DLL injection, memory reading, DirectX hooking, or game-file writes? *(Only official gRPC, read-only logs/XML, passive DirectInput, borderless `WS_EX_NOACTIVATE`.)*

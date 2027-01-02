@@ -5,10 +5,10 @@
 
 ---
 
-## 1. PERMANENT 5-LINE CIG COMPLIANCE GUARDRAIL (NEVER OVERRIDE)
+## 1. PERMANENT 5-LINE CIG COMPLIANCE GUARDRAIL
 
 1. **§5 Data Locality:** Never pool, aggregate, relay, or stream live Star Citizen telemetry across multiple players over the internet. LAN displays & local USB gear only.
-2. **§4 Direct Player Control:** Every `TriggerGameAction` (or key/chat trigger) requires an **explicit, single player action** (click, Stream Deck tap, or explicit PTT command). No unattended loops or combat automation.
+2. **§4 Direct Player Control:** Every `TriggerGameAction` (or key/chat trigger) requires an **explicit, single player action** (click, Stream Deck tap, or explicit PTT command). No unattended loops or combat automation except for radar usage like ping.
 3. **Free & Non-Commercial Only:** Zero paywalls, ads, subscriptions, paid tiers, or sponsorships anywhere in SDK-derived builds. Always display the unofficial/independent disclaimer.
 4. **EAC Safe Only:** Zero DLL injection, memory reading, DirectX hooking, or game-file writes. Official gRPC (`127.0.0.1:2942` + Passphrase), read-only `Game.log` / `actionmaps.xml`, and passive `Vortice.DirectInput` only.
 5. **Skill Trigger:** Whenever a task touches **telemetry, `TriggerGameAction`, gRPC/passphrase, `Game.log`, `actionmaps.xml`, overlays, or org/social sharing**, **STOP and load `sc-telemetry-compliance` Skill first.**
